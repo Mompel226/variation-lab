@@ -191,8 +191,8 @@
                                        ['ib', 'One base replaced by another is a **substitution**. It may change one amino acid of the protein, or none.']] },
       { t: 17, h: 'Mutagens raise the rate', p: [['ig', 'The named causes.', 'card'],
                                                   /* IB D1.3.5: randomness */
-                                                  ['ib', 'Mutations happen at random places: no mechanism makes a chosen base change to give a useful feature.'],
-                                                  ['bey', 'Ultraviolet light in sunlight also causes mutations, in the cells of the skin.']] }
+                                                  ['ib', 'Mutations happen **at random places**: no mechanism makes a chosen base change to give a useful feature.'],
+                                                  ['bey', '**Ultraviolet light** in sunlight also causes mutations, in the cells of the skin.']] }
     ],
     make: function () {
       var W = 600, H = 340, n = GENE.length, X0 = 36, WW = W - 72, tw = WW / n, TH = 26, AT = 9;
