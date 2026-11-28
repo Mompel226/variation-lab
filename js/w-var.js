@@ -40,12 +40,12 @@
     key: [['girl', 'a student'], ['cont', 'continuous: height', [1, 2]], ['disc', 'discontinuous: blood group', [3]]],
     M: [0, 6, 12, 17, 23],
     steps: [
-      { t: 0, h: 'Measure each student', p: [['ig', 'Each student’s height is measured, in cm, the same way each time. Height varies over a **range** between two extremes: here 140 cm and 166 cm.']] },
+      { t: 0, h: 'Measure each student', p: [['ig', 'Each student’s height is **measured**, in cm (its **unit**), the same way each time. Height varies over a **range** between **two extremes**: here 140 cm and 166 cm.']] },
       { t: 6, h: 'Classes of equal width', p: [['ig', 'Each height goes into a **class** of equal width: 140–144 cm, 145–149 cm, and so on. Each square is one student.']] },
       { t: 12, h: 'A histogram', p: [['ig', 'The histogram of a continuous feature.', 'card'],
                                      /* IB D3.2.14: measures of central tendency for a continuous variable */
                                      ['ib', 'IB Biology also gives the **median** (the middle value) and the **mode** (the most common class) of a continuous variable.']] },
-      { t: 17, h: 'A bar chart', p: [['ig', 'The bar chart of a discontinuous feature.', 'card']] }
+      { t: 17, h: 'A bar chart', p: [['ig', 'Blood group has **no unit**: each student is **sorted** into one of four groups, and the students in each group are **counted**.'], ['ig', 'The bar chart of a discontinuous feature.', 'card']] }
     ],
     make: function () {
       var W = 600, H = 380, CL = D.CLASS, OR = D.ORDER, N = OR.length;
@@ -186,7 +186,7 @@
       { t: 5, h: 'One base copied wrongly', p: [['ig', 'The base sequence copied.', 'card'],
                                                  /* IB D1.3.4: errors in DNA replication or repair */
                                                  ['ib', 'IB Biology: errors in **DNA replication** or repair are one cause of gene mutation.']] },
-      { t: 12, h: 'A new allele', p: [['ig', 'The new copy has a different base sequence: a **new allele** of the gene.'],
+      { t: 12, h: 'A new allele', p: [['ig', 'The new copy has a different base sequence: a **new allele** of the gene. This change in the **sequence of bases** in the DNA is a **gene mutation**.'],
                                        /* IB D1.3.1, D1.3.2 */
                                        ['ib', 'One base replaced by another is a **substitution**. It may change one amino acid of the protein, or none.']] },
       { t: 17, h: 'Mutagens raise the rate', p: [['ig', 'The named causes.', 'card'],
