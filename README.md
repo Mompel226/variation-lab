@@ -34,7 +34,7 @@ or wrong, never the answer.
 | 🦊 **Real photographs** | an Arctic fox and a fennec fox, each adaptive feature named on the photograph |
 | 🎬 **Step by step** | a histogram built bar by bar; cuttings of one plant in sun and shade; a gene mutation; the four sources of genetic variation; natural selection in rock pocket mice; a resistant strain of bacteria; breeding wild cabbage |
 | 🌱 **Be the breeder** | choose the parents generation after generation and watch the whole range of leaf widths move |
-| 💻 **Real R** | station 10 runs real R in the page: change the code, draw the histogram and a boxplot of the class (an extra for the IB Internal Assessment next year) |
+| 💻 **Real R** | station 10 runs real R in the page, in seven steps: students type each change in the code and run it (colour, axis names, number of bars; for IB a box plot and two groups compared) |
 | 🟣 **IB and beyond** | a switch at the top of each station hides the IB and beyond-the-syllabus lines; the lab remembers the choice |
 | 📖 **A shared glossary** | one wording per term, the same in every lab; press 한국어, 中文 or 日本語 to see each word's name in Korean, Chinese or Japanese (the definitions stay in English) |
 

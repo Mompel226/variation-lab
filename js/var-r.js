@@ -13,7 +13,7 @@
    - GitHub Pages cannot send the headers webR prefers, so webR uses its PostMessage channel, which cannot stop a run
      part way: a run longer than LIMIT_MS closes R, and the next press starts it again (Learn R's js/r.js does the same).
    - When R cannot start, the pupil is told why at once (Learn R's reasons, shortened), and where else to use R.
-   VarR.run(code, {w, h}) → Promise of {out: [{type: 'stdout'|'stderr', data}], images: [ImageBitmap], ok}
+   VarR.run(code, {w, h}) → Promise of {out: [{type: 'stdout'|'stderr', data, say}], images: [ImageBitmap], ok}
    VarR.on(fn)            fn(state, message): 'loading' | 'ready' | 'busy' | 'error'
    VarR.images(images, host) draws R's graphs into canvases in host
    ============================================================ */
@@ -42,7 +42,7 @@
     '.vr_run <- function(code) {',
     '  .vr_ok <<- FALSE',
     '  exprs <- tryCatch(parse(text = code, keep.source = FALSE), error = function(e) {',
-    '    message("R could not read your code. Check the brackets, commas and quote marks.\\n", conditionMessage(e)); NULL })',
+    '    message("R could not read your code. Check the brackets, commas and quotation marks.\\n", conditionMessage(e)); NULL })',
     '  if (is.null(exprs)) return(invisible(FALSE))',
     '  env <- new.env(parent = globalenv())',
     '  for (e in exprs) {',
@@ -74,13 +74,18 @@
     return booting;
   }
 
-  /* a hint in plain words before R's own message, where a pupil most often meets one */
+  /* what R's message means, in plain words, for the mistakes a pupil who types makes most often ('' for the others) */
   function hint(line) {
-    var m = line.match(/object '([^']+)' not found/);
-    if (m) return 'R does not know the name ' + m[1] + '. Check its spelling, and run the line that makes it first.\n' + line;
-    m = line.match(/could not find function "([^"]+)"/);
-    if (m) return 'R has no function called ' + m[1] + '. Check its spelling.\n' + line;
-    return line;
+    var m, say = '';
+    if ((m = line.match(/object '([^']+)' not found/))) say = 'R does not know the name ' + m[1] + '. Check its spelling. If it is a colour, it needs quotation marks: "' + m[1] + '".';
+    else if ((m = line.match(/could not find function "([^"]+)"/))) say = 'R has no function called ' + m[1] + '. Check its spelling: capital letters matter.';
+    else if ((m = line.match(/invalid color name '([^']+)'/))) say = 'R has no colour called ' + m[1] + '. Check its spelling, or try another colour.';
+    else if (/unexpected end of input/.test(line)) say = 'A bracket ) is missing at the end of a line.';
+    else if (/INCOMPLETE_STRING/.test(line)) say = 'A quotation mark is missing: each word needs one before it and one after it.';
+    else if (/unexpected (symbol|string constant|numeric constant)/.test(line)) say = 'Just before the place that R shows, a comma or a quotation mark is missing.';
+    else if (/unexpected '\)'/.test(line)) say = 'There is one bracket ) too many, or something is missing before it.';
+    else if (/argument .+ is missing|unused argument/.test(line)) say = 'Check the commas and the names inside the brackets.';
+    return say;
   }
 
   function capture(code, o) {
@@ -90,7 +95,7 @@
         captureGraphics: { width: (o && o.w) || 480, height: (o && o.h) || 360, pointsize: (o && o.pt) || 15 }
       }).then(function (res) {
         var out = res.output.filter(function (x) { return x.type === 'stdout' || x.type === 'stderr'; })
-          .map(function (x) { return { type: x.type, data: x.type === 'stderr' ? hint(String(x.data)) : x.data }; });
+          .map(function (x) { return x.type === 'stderr' ? { type: x.type, data: String(x.data), say: hint(String(x.data)) } : { type: x.type, data: x.data }; });
         shelter.purge();
         return webR.evalRBoolean('isTRUE(.vr_ok)').then(function (ok) { return { out: out, images: res.images || [], ok: ok }; });
       }, function (err) {

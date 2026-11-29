@@ -636,55 +636,145 @@
     return box;
   });
 
-  /* the R box: the three lines that draw the class's histogram, to run in Learn R or in RStudio */
-  /* real R in this page (js/var-r.js, webR): the pupil edits the code, presses Run in R, and sees R's own answers and
-     graphs. R downloads only on the first press. The first code draws the picture on the left (hist() as R draws it). */
-  var R_CODE = 'height_cm <- c(158, 149, 156, 154, 151, 140, 151, 149, 156, 152, 153, 151, 154, 154, 140,\n' +
-    '               154, 156, 153, 153, 141, 153, 141, 164, 147, 156, 159, 155, 166, 148)\n' +
-    'mean(height_cm)          # the mean: about 152.2\n' +
-    'range(height_cm)         # the smallest and the largest value: 140 166\n' +
-    'diff(range(height_cm))   # the range, the largest minus the smallest: 26\n' +
-    'hist(height_cm)          # a histogram: continuous data';
-  /* Daniel, 29 Nov 2026: "show immediately the plot that is run by the code on the left … make it very clear with a little
-     message … for the try next, make sure that all of the steps are nicely separated and highlighted … just add a few, I don't know,
-     3 more steps for them to realize how powerful this is and how fun it is". Each step is a card with its own button: it puts its
-     code in the box and runs it, so nothing has to be typed. */
-  var BASE = R_CODE.split('\n').slice(0, 2).join('\n') + '\n';
-  function classCode(g) { return D.CLASS.filter(function (p) { return p.g === g; }).map(function (p) { return p.h; }).join(', '); }
+  /* real R in this page (js/var-r.js, webR): the pupil types in the dark box, presses Run in R, and sees R's own answers
+     and graphs. R downloads only on the first press. The first code draws the picture on the left (hist() as R draws it).
+     Daniel, 29 Nov 2026: "show immediately the plot that is run by the code on the left … make it very clear with a little
+     message"; then, the same day: "don't just have the students press a button. Make them change the code, type on the box,
+     and then change it manually. And, that's the fun thing, not clicking a button." So no button ever puts code in the box:
+     each step shows the part to type (it cannot be copied), the pupil types it, and the step is ticked only when R has run
+     code that holds it. After the tick, the step asks for the pupil's own change.
+     The heights: one line list, the 15 girls first, then the 14 boys (step 7 takes them apart by their places). */
+  function heights(g) { return D.CLASS.filter(function (p) { return p.g === g; }).map(function (p) { return p.h; }); }
+  var R_CODE = (function () {
+    var all = heights('girl').concat(heights('boy')), pad = '               ';
+    return 'height_cm <- c(' + all.slice(0, 8).join(', ') + ',\n' + pad + all.slice(8, 15).join(', ') + ',\n' +
+      pad + all.slice(15, 22).join(', ') + ',\n' + pad + all.slice(22).join(', ') + ')\n' +
+      'mean(height_cm)          # the mean\n' +
+      'range(height_cm)         # smallest and largest value\n' +
+      'diff(range(height_cm))   # largest minus smallest\n' +
+      'hist(height_cm)';
+  })();
+  /* the code without its notes: # starts a note, unless it stands between quotation marks ("#FF8800" is a colour) */
+  function bare(code) { return code.replace(/("[^"\n]*"|'[^'\n]*')|#.*$/gm, function (m, q) { return q || ''; }); }
+  /* a keyboard set to Korean, Chinese or Japanese, or one that makes curly quotation marks, types signs that R cannot
+     read: they change to R's own as they are typed (one sign for one sign, so the cursor stays) */
+  function plain(s) {
+    return s.replace(/[^\x00-\x7F]/g, function (ch) {
+      var n = ch.charCodeAt(0);
+      if (n >= 0xFF01 && n <= 0xFF5E) return String.fromCharCode(n - 0xFEE0);
+      if (n >= 0x201C && n <= 0x201F) return '"';
+      if (n >= 0x2018 && n <= 0x201B) return "'";
+      return n === 0x3000 || n === 0xA0 ? ' ' : ch;
+    });
+  }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  /* a step: n its short name; h its name; say what to do; show the code, the part to type between ‹ and ›; ok(code) the step is done;
+     miss what is not there yet; own the pupil's own change, asked for after the tick */
   var R_STEPS = [
-    { id: 'colour', h: 'Add colour', t: 'Change the colour: try <code>"tomato"</code>, <code>"gold"</code> or <code>"purple"</code>. The bars can have a white edge with <code>border = "white"</code>.',
-      code: BASE + 'hist(height_cm, col = "steelblue", border = "white")' },
-    { id: 'labels', h: 'Label the graph', t: 'Give it a title and name the axis, with the unit. Change the words.',
-      code: BASE + 'hist(height_cm, col = "steelblue",\n     main = "Heights in our class",\n     xlab = "height / cm", ylab = "number of students")' },
-    { id: 'bars', h: 'Change the bars', t: '<code>breaks</code> sets how many bars R tries to make. Try 4, then 20. Which graph shows the class best?',
-      code: BASE + 'hist(height_cm, breaks = 12, col = "gold",\n     main = "More bars", xlab = "height / cm")' },
-    { id: 'two', h: 'Compare girls and boys', t: 'Two lists, one graph. Which group has the larger range?',
-      code: 'girls <- c(' + classCode('girl') + ')\nboys <- c(' + classCode('boy') + ')\nboxplot(girls, boys, names = c("girls", "boys"),\n        col = c("pink", "lightblue"), ylab = "height / cm")', ib: true },
-    { id: 'one', h: 'Change one height to 190', t: 'One very tall student. Which numbers change, the mean, the range, or both?',
-      code: BASE + 'height_cm[1] <- 190\nmean(height_cm)\nrange(height_cm)\nhist(height_cm, col = "tomato", xlab = "height / cm")' },
-    { id: 'box', h: 'A box plot', t: 'A box-and-whisker plot of the same class. (IB Biology)',
-      code: BASE + 'boxplot(height_cm, col = "lightgreen",\n        main = "The class in a box plot", ylab = "height / cm")', ib: true }
+    { n: 'Run', h: 'Run the code', say: 'Press <b>▶ Run in R</b>, at the top of the dark box. R reads the code one line at a time.',
+      ok: function () { return true; },
+      own: 'R’s graph is in the picture. Under the dark box are its answers: the mean, then the smallest and the largest value, then the range. <b>Now you change the code.</b>' },
+    { n: 'Colour', h: 'Add colour', say: 'In the last line, click just before the last bracket <code>)</code>. Type the yellow part, then run it.',
+      show: 'hist(height_cm‹, col = "tomato"›)',
+      ok: function (c) { return /\bhist\s*\([\s\S]*\bcol\s*=\s*["'][^"']+["']/.test(c); },
+      miss: 'the graph has no colour yet. Type the yellow part inside the brackets of <b>hist</b>.',
+      own: '<b>Now choose your own colour.</b> Change the word between the quotation marks, for example to <code>"gold"</code>, <code>"purple"</code> or <code>"seagreen"</code>. R knows 657 colours.' },
+    { n: 'Axes', h: 'Name the axes', say: 'After the colour, type a comma, press Enter, and type the rest of the yellow part.',
+      show: 'hist(height_cm, col = "COLOUR"‹,\n     xlab = "height / cm", ylab = "number of students"›)',
+      ok: function (c) { return /\bxlab\s*=\s*["'][^"']+["']/.test(c) && /\bylab\s*=\s*["'][^"']+["']/.test(c); },
+      miss: 'one axis still has R’s own name. Type both <b>xlab =</b> and <b>ylab =</b>, each with its words between quotation marks.',
+      own: '<b>Now give your graph a title.</b> Before the last bracket type a comma, press Enter, then type <code>main =</code> and your own title between quotation marks.' },
+    { n: 'Bars', h: 'Change the bars', say: 'After <code>height_cm</code> in <b>hist</b>, type the yellow part. It sets how many bars R tries to draw.',
+      show: 'hist(height_cm‹, breaks = 12›, …',
+      ok: function (c) { return /\bbreaks\s*=\s*\d+/.test(c); },
+      miss: 'R still chooses the bars. Type <b>breaks =</b> and a number inside the brackets of <b>hist</b>.',
+      own: '<b>Now change the number.</b> Type 4 and run it, then 20. Which graph shows the shape of the class best?' },
+    { n: '190 cm', h: 'One very tall student', say: 'In the first line, change the first height, 158, to 190. Run it, and read R’s answers again.',
+      show: 'height_cm <- c(‹190›, 149, 156, …',
+      ok: function (c) { return /\bc\(\s*190\b/.test(c); },
+      miss: 'the first height is not 190 yet. Delete <b>158</b> and type <b>190</b>.',
+      own: 'One extreme value changes the range a lot, from 26 to 50, but the mean only a little, from 152.2 to 153.3. <b>Now type 158 again,</b> and run it.' },
+    { n: 'Box plot', h: 'Draw a box plot', ib: true, say: 'Click after the last line, press Enter, and type a new line.',
+      show: '‹boxplot(height_cm, col = "lightgreen")›',
+      ok: function (c) { return /\bboxplot\s*\(\s*height_cm\b/.test(c); },
+      miss: 'there is no box plot yet. Type the yellow line under your last line.',
+      own: 'Your code draws two graphs: the picture shows the last one. The thick line in the box is the median. <b>Now name its axis yourself,</b> with <code>ylab =</code>.' },
+    { n: 'Girls and boys', h: 'Compare girls and boys', ib: true, say: 'The first 15 heights in the list are the girls’, the other 14 the boys’. Type three new lines at the end. The arrow is two signs: &lt; and then -.',
+      show: '‹girls <- height_cm[1:15]›\n‹boys <- height_cm[16:29]›\n‹boxplot(girls, boys, names = c("girls", "boys"))›',
+      ok: function (c) { return /\bboxplot\s*\(\s*(girls\s*,\s*boys|boys\s*,\s*girls)\b/.test(c); },
+      miss: 'the two groups are not in one graph yet. Type all three yellow lines under your last line.',
+      own: '<b>Which group has the larger range?</b> Ask R: type <code>diff(range(girls))</code> and <code>diff(range(boys))</code>, each on a new line.' }
   ];
   L.add('rconsole', function (spec) {
-    var box = widget(spec, 'Your first plots in R', 'This is real R, running in this page. Press Run in R. Nothing you type leaves the page.');
-    box.appendChild(L.h('p', 'vw__rnote', '<span class="vw__rarr">\u25C0 </span><b>The graph in the picture is drawn by the code in this dark box.</b> Change the code, press <b>\u25B6 Run in R</b>, and the picture changes.'));
+    var box = widget(spec, 'Your first plots in R', 'This is real R, running in this page. You type the code.');
+    box.appendChild(L.h('p', 'vw__rnote', '<span class="vw__rarr">◀ </span><b>The code in the dark box draws the graph in the picture.</b> Type a change in the box, press <b>▶ Run in R</b>, and the picture changes.'));
+    var now = 0, of = 0, done = {}, root = document.documentElement;
+    var chips = L.h('div', 'vw__rchips'), task = L.h('div', 'vw__rtask');
+    chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'The steps');
+    R_STEPS.forEach(function (st, i) {
+      var b = L.h('button', 'vw__rchip' + (st.ib ? ' vw__rchip--ib' : '')); b.type = 'button';
+      b.addEventListener('click', function () { show(i); });
+      chips.appendChild(b);
+    });
     var ta = L.h('textarea', 'vw__code vw__rcode');
-    ta.value = R_CODE; ta.rows = 8; ta.spellcheck = false;
-    ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('aria-label', 'R code you can change');
-    var row = L.h('div', 'vw__row');
-    row.innerHTML = '<button class="btn vw__go" type="button">\u25B6 Run in R</button><button class="btn btn--ghost vw__new" type="button">Start again</button>';
-    var stat = L.h('p', 'vw__rstat'); stat.setAttribute('role', 'status');
-    var out = L.h('div', 'vw__rout'); out.hidden = true;
-    box.appendChild(ta); box.appendChild(row); box.appendChild(stat); box.appendChild(out);
-    box.appendChild(L.h('p', 'widget__note', '<b>c()</b> puts the 29 heights in one list, named <b>height_cm</b> by the arrow <b>&lt;-</b>. Everything after <b>#</b> is a note for people: R does not run it.'));
-    box.appendChild(L.h('p', 'vw__rtry', '<b>Try next.</b> Each step puts its code in the box and runs it. Then change it yourself.'));
-    var list = L.h('ol', 'vw__rsteps');
+    ta.value = R_CODE; ta.spellcheck = false;
+    ['autocapitalize', 'autocomplete', 'autocorrect'].forEach(function (k) { ta.setAttribute(k, 'off'); });
+    ta.setAttribute('aria-label', 'Your R code: type in this box');
+    var row = L.h('div', 'vw__rbar');
+    /* Run and what R is doing stand on the box itself, and what R made of the step stands in the step above it, so that
+       a pupil who types sees the step, the code, the button and the reply without scrolling */
+    row.innerHTML = '<span class="vw__rstat" role="status"></span><button class="btn btn--ghost vw__new" type="button">Start again</button><button class="btn vw__go" type="button">▶ Run in R</button>';
+    var stat = row.querySelector('.vw__rstat'), says = L.h('div', 'vw__rsays'); says.setAttribute('role', 'status'); says.hidden = true;
+    var out = L.h('div', 'vw__rout'), IDLE = 'Your R code: type here'; out.hidden = true; stat.textContent = IDLE;
+    [chips, task, row, ta, out].forEach(function (el) { box.appendChild(el); });
+    box.appendChild(L.h('p', 'widget__note', '<b>c()</b> puts the 29 heights in one list, named <b>height_cm</b> by the arrow <code>&lt;-</code> (two signs: &lt; and then -). Everything after <b>#</b> is a note for people: R does not run it. <b>Ctrl + Enter</b> (on a Mac, <b>⌘ + Enter</b>) also runs your code. Nothing you type leaves the page.'));
     var go = row.querySelector('.vw__go'), mine = false;
-    window.VarR.on(function (state, msg) { if (mine || state === 'error') { stat.textContent = msg; stat.className = 'vw__rstat' + (state === 'error' ? ' is-no' : ''); } });
-    function runIt(step) {
+
+    function last() { return root.classList.contains('no-extras') ? R_STEPS.filter(function (s) { return !s.ib; }).length : R_STEPS.length; }
+    /* the step and the code box together on the screen: the steps at the top, under what stays there */
+    function bring() { (chips.offsetHeight < 80 ? chips : task).scrollIntoView({ block: 'start' }); }
+    function fit() { ta.rows = Math.max(9, Math.min(16, ta.value.split('\n').length + 1)); }
+    function mark() {
+      R_STEPS.forEach(function (st, i) {
+        var b = chips.children[i];
+        b.className = 'vw__rchip' + (st.ib ? ' vw__rchip--ib' : '') + (i === now ? ' is-now' : '') + (done[i] ? ' is-done' : '');
+        b.innerHTML = '<i aria-hidden="true">' + (done[i] ? '✓' : i + 1) + '</i> ' + st.n + (st.ib ? ' <span class="vw__rib">IB</span>' : '');
+        b.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + st.h + (st.ib ? ', IB' : '') + (done[i] ? ', done' : ''));
+        if (i === now) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+    }
+    function show(i) {
+      now = i; of = last(); says.hidden = true; mark();
+      var st = R_STEPS[i], own = ta.value.match(/\bcol\s*=\s*["']([^"'\n]+)["']/);
+      task.className = 'vw__rtask';
+      task.innerHTML = '<p class="vw__rsh">Step ' + (i + 1) + ' of ' + of + ': ' + st.h + '</p><p class="vw__rst">' + st.say + '</p>' +
+        (st.show ? '<pre class="vw__rgoal">' + esc(st.show.replace('COLOUR', own ? own[1] : 'tomato')).replace(/‹/g, '<mark>').replace(/›/g, '</mark>') + '</pre>' : '');
+      task.appendChild(says);
+    }
+    /* what R made of the step: done, with the pupil's own change to try; the pupil's own change, after the tick; or what
+       is not there yet */
+    function tell(res) {
+      var ok = res.ok, st = R_STEPS[now], again = ok && done[now], good = again || (ok && st.ok(bare(ta.value))), end = now + 1 >= last();
+      if (good) done[now] = true;
+      says.hidden = false; task.className = 'vw__rtask' + (good ? ' is-ok' : '');
+      var why = res.out.filter(function (x) { return x.say; })[0];
+      says.innerHTML = again ? '<p><b>✓ R ran your change.</b> Change the code again, or ' + (end ? 'make a graph of your own: you can write R code now.' : 'go to the next step.') + '</p>'
+        : good ? '<p><b>✓ Step ' + (now + 1) + ' done.</b> ' + st.own + '</p>'
+        : '<p>' + (ok ? 'R ran your code, but ' + st.miss : '<b>R found a mistake.</b> ' + (why ? esc(why.say) : 'Read R’s message, in red under the box.') + ' Correct it and run it again.') + '</p>';
+      if (good && !end) {
+        var nx = L.h('button', 'btn vw__rnx', 'Next step: ' + R_STEPS[now + 1].h + ' ▶'); nx.type = 'button';
+        nx.addEventListener('click', function () { show(now + 1); bring(); ta.focus({ preventScroll: true }); });
+        says.appendChild(nx);
+      }
+      mark();
+      bring();
+    }
+    window.VarR.on(function (state, msg) { if (mine || state === 'error') { stat.textContent = state === 'ready' ? IDLE : msg; stat.className = 'vw__rstat' + (state === 'error' ? ' is-no' : ''); } });
+    function runIt() {
       mine = true; go.disabled = true;
       window.VarR.run(ta.value, { w: 480, h: 360, pt: 15 }).then(function (res) {
         out.innerHTML = ''; out.hidden = false;
+        tell(res);
         if (res.out.length) {
           var pre = L.h('pre', 'vw__rtext');
           res.out.forEach(function (x) { var sp = document.createElement('span'); if (x.type === 'stderr') sp.className = 'is-err'; sp.textContent = x.data + '\n'; pre.appendChild(sp); });
@@ -694,25 +784,22 @@
           window.dispatchEvent(new CustomEvent('vw-rplot', { detail: { images: res.images } }));
           /* on a phone the picture is folded away above: the graph stands here too */
           if (window.matchMedia && window.matchMedia('(max-width: 1000px)').matches) window.VarR.images(res.images, out);
-          out.appendChild(L.h('p', 'widget__note', '<b><span class="vw__rarr">\u25C0 </span>Your graph is in the picture.</b>' + (res.images.length > 1 ? ' Your code drew ' + res.images.length + ' graphs: the picture shows the last one.' : '')));
+          out.appendChild(L.h('p', 'widget__note', '<b><span class="vw__rarr">◀ </span>Your graph is in the picture.</b>' + (res.images.length > 1 ? ' Your code drew ' + res.images.length + ' graphs: the picture shows the last one.' : '')));
         }
-        if (step && res.ok) { step.classList.add('is-done'); var tb = step.querySelector('.vw__rstry'); if (tb) tb.textContent = '\u2713 Done \u00B7 try it again'; }
-        if (!res.out.length && !res.images.length) out.appendChild(L.h('p', 'widget__note', 'R ran your code. It gave no answer to show: a line that only names a list (like <b>height_cm &lt;- …</b>) prints nothing.'));
+        if (!res.out.length && !res.images.length) out.appendChild(L.h('p', 'widget__note', 'R ran your code. It gave no answer to show: a line that only names a list (like <code>height_cm &lt;- …</code>) prints nothing.'));
       }, function () { /* the status line says why R could not start */ }).then(function () { go.disabled = false; mine = false; });
     }
-    R_STEPS.forEach(function (st) {
-      var li = L.h('li', 'vw__rstep' + (st.ib ? ' sp__lv--ib' : ''));
-      li.innerHTML = '<span class="vw__rsh">' + st.h + (st.ib ? ' <span class="vw__rib">IB</span>' : '') + '</span><span class="vw__rst">' + st.t + '</span><button class="btn btn--ghost vw__rstry" type="button">Try it \u25B6</button>';
-      li.querySelector('.vw__rstry').addEventListener('click', function () {
-        ta.value = st.code; ta.rows = Math.max(8, Math.min(14, st.code.split('\n').length + 1)); ta.scrollTop = 0;
-        runIt(li);
-      });
-      list.appendChild(li);
+    go.addEventListener('click', runIt);
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!go.disabled) runIt(); } });
+    ta.addEventListener('input', function (e) {
+      var v = e.isComposing ? ta.value : plain(ta.value);
+      if (v !== ta.value) { var at = ta.selectionStart; ta.value = v; ta.setSelectionRange(at, at); }
+      fit();
     });
-    box.appendChild(list);
-    go.addEventListener('click', function () { runIt(null); });
-    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runIt(null); } });
-    row.querySelector('.vw__new').addEventListener('click', function () { ta.value = R_CODE; ta.rows = 8; out.innerHTML = ''; out.hidden = true; stat.textContent = ''; });
+    row.querySelector('.vw__new').addEventListener('click', function () { ta.value = R_CODE; fit(); out.innerHTML = ''; out.hidden = says.hidden = true; stat.textContent = IDLE; show(now); });
+    /* the IB lines switched off: the two IB steps go (css), and the box goes back to the last step that stays */
+    if (window.MutationObserver) new MutationObserver(function () { if (last() !== of) show(Math.min(now, last() - 1)); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    fit(); show(0);
     return box;
   });
 
