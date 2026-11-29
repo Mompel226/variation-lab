@@ -496,15 +496,14 @@ p,li,dd,figcaption{text-wrap:pretty}
 .vw__rtask{scroll-margin-top:64px;margin:0 0 8px;padding:11px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--card)}
 .vw__rsh{margin:0 0 3px;font-weight:700;color:var(--ink)}
 .vw__rst{margin:0;color:var(--ink);font-size:15px;line-height:1.45}
-/* the code to type: the pupil types it, so it cannot be selected and copied */
-.vw__rgoal{font:13.5px/1.7 'IBM Plex Mono',ui-monospace,monospace;margin:8px 0 0;padding:8px 12px;border-radius:8px;background:var(--card-2);color:var(--ink);overflow-x:auto;white-space:pre;-webkit-user-select:none;user-select:none}
+.vw__rgoal{font:13.5px/1.7 'IBM Plex Mono',ui-monospace,monospace;margin:8px 0 0;padding:8px 12px;border-radius:8px;background:var(--card-2);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;cursor:text}
 .vw__rgoal mark{background:#FFE28A;color:#3A2A00;border-radius:4px;padding:1px 2px}
+.vw__rgoal::selection,.vw__rgoal mark::selection{background:#2563C9;color:#FFFFFF}
 .vw__rtask.is-ok{background:var(--accent-tint)}
 .vw__rtask.is-ok .vw__rst,.vw__rtask.is-ok .vw__rgoal{display:none}
 .vw__rsays{margin:7px 0 0;color:var(--ink);font-size:15px;line-height:1.45}
 .vw__rsays p{margin:0}
 .vw__rnx{margin-top:9px}
-@media (max-width:560px){.vw__rgoal{white-space:pre-wrap;overflow-wrap:anywhere}}
 html.no-extras .vw__rchip--ib{display:none}
 .vw__rways{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .vw__rway{border:1px solid var(--edge);border-radius:12px;padding:12px 16px;background:var(--card)}

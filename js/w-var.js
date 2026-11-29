@@ -198,7 +198,8 @@
     make: function () {
       var W = 600, H = 340, n = GENE.length, X0 = 36, WW = W - 72, tw = WW / n, TH = 26, AT = 9;
       var comp = GENE.split('').map(function (b) { return D.PAIR[b]; }).join('');
-      function strand(c, seq, y, o) { D.baseTiles(c, seq, X0, y, WW, Object.assign({ single: true, h: TH }, o || {})); }
+      /* a strand that is still being copied is as long as its bases: each new base stands opposite the base it pairs with */
+      function strand(c, seq, y, o) { D.baseTiles(c, seq, X0, y, tw * seq.length, Object.assign({ single: true, h: TH }, o || {})); }
       function draw(c, t) {
         D.frame(c, 0, 0, W, H, 16, function () {
           var open = ease(seg(t, 5.3, 7)), fill = seg(t, 7, 10.5);
@@ -212,7 +213,9 @@
               /* each old strand gets a new partner; in the copy below, one base is put in wrongly: T, where G pairs with C */
               var wrong = GENE.slice(0, AT) + 'T' + GENE.slice(AT + 1);
               if (k > 0) strand(c, newBot, yTop + TH + 3);
-              if (k > 0) strand(c, wrong.slice(0, k), yBot - TH - 3, { mark: k > AT ? AT : -1 });
+              if (k > 0) strand(c, wrong.slice(0, k), yBot - TH - 3);
+              /* the ring holds the wrong base and the base it was put opposite; its label stands under the ring */
+              if (k > AT) { c.strokeStyle = C.white; c.lineWidth = 2.4; D.rr(c, X0 + tw * AT - 1, yBot - TH - 6, tw + 2, 2 * TH + 9, 5); c.stroke(); }
             }
           } else {
             /* the two copies: the old allele above, the new allele below */
@@ -245,8 +248,8 @@
         var it = [];
         if (t < 5) it.push({ id: 'g', text: 'one gene: a length of DNA', x: 150, y: 120, side: 'T' });
         if (t >= 5 && t < 12) {
-          it.push({ id: 'o', text: 'the old strands separate', x: 120, y: 70, side: 'T' });
-          if (t > 9) it.push({ id: 'w', text: 'copied wrongly: T, not G', x: X0 + tw * (AT + .5), y: 120 + TH + 3 + 50 - TH - 3, side: 'B' });
+          it.push({ id: 'o', text: 'the old strands separate', x: 120, y: 120 - 50 * ease(seg(t, 5.3, 7)), side: 'T' });
+          if (t > 9) it.push({ id: 'w', text: 'copied wrongly: T, not G', x: X0 + tw * (AT + .5), y: 120 + 2 * TH + 3 + 50 + 4, side: 'B' });
         }
         if (t >= 12 && t < 17) it.push({ id: 'oa', text: 'the old allele', x: 120, y: 52, side: 'T' });
         if (t >= 12) it.push({ id: 'na', text: t < 17 ? 'the new allele: one base changed' : 'more changes, at random places', x: X0 + tw * (AT + .5), y: 250, side: 'B' });
@@ -641,8 +644,9 @@
      Daniel, 29 Nov 2026: "show immediately the plot that is run by the code on the left … make it very clear with a little
      message"; then, the same day: "don't just have the students press a button. Make them change the code, type on the box,
      and then change it manually. And, that's the fun thing, not clicking a button." So no button ever puts code in the box:
-     each step shows the part to type (it cannot be copied), the pupil types it, and the step is ticked only when R has run
-     code that holds it. After the tick, the step asks for the pupil's own change.
+     each step shows the part to type, the pupil types it (or selects it, copies it and pastes it: Daniel, the same evening,
+     "they don't have to type everything … they should select and then control copy, control paste"; no copy button), and the
+     step is ticked only when R has run code that holds it. After the tick, the step asks for the pupil's own change.
      The heights: one line list, the 15 girls first, then the 14 boys (step 7 takes them apart by their places). */
   function heights(g) { return D.CLASS.filter(function (p) { return p.g === g; }).map(function (p) { return p.h; }); }
   var R_CODE = (function () {
@@ -685,12 +689,12 @@
       miss: 'one axis still has R’s own name. Type both <b>xlab =</b> and <b>ylab =</b>, each with its words between quotation marks.',
       own: '<b>Now give your graph a title.</b> Before the last bracket type a comma, press Enter, then type <code>main =</code> and your own title between quotation marks.' },
     { n: 'Bars', h: 'Change the bars', say: 'After <code>height_cm</code> in <b>hist</b>, type the yellow part. It sets how many bars R tries to draw.',
-      show: 'hist(height_cm‹, breaks = 12›, …',
+      show: 'hist(height_cm‹, breaks = 12›, col = "COLOUR",\n     xlab = "height / cm", ylab = "number of students")',
       ok: function (c) { return /\bbreaks\s*=\s*\d+/.test(c); },
       miss: 'R still chooses the bars. Type <b>breaks =</b> and a number inside the brackets of <b>hist</b>.',
       own: '<b>Now change the number.</b> Type 4 and run it, then 20. Which graph shows the shape of the class best?' },
     { n: '190 cm', h: 'One very tall student', say: 'In the first line, change the first height, 158, to 190. Run it, and read R’s answers again.',
-      show: 'height_cm <- c(‹190›, 149, 156, …',
+      show: 'height_cm <- c(‹190›, ' + heights('girl').slice(1, 8).join(', ') + ',',
       ok: function (c) { return /\bc\(\s*190\b/.test(c); },
       miss: 'the first height is not 190 yet. Delete <b>158</b> and type <b>190</b>.',
       own: 'One extreme value changes the range a lot, from 26 to 50, but the mean only a little, from 152.2 to 153.3. <b>Now type 158 again,</b> and run it.' },

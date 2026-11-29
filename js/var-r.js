@@ -84,6 +84,7 @@
     else if (/INCOMPLETE_STRING/.test(line)) say = 'A quotation mark is missing: each word needs one before it and one after it.';
     else if (/unexpected (symbol|string constant|numeric constant)/.test(line)) say = 'Just before the place that R shows, a comma or a quotation mark is missing.';
     else if (/unexpected '\)'/.test(line)) say = 'There is one bracket ) too many, or something is missing before it.';
+    else if (/unexpected input/.test(line)) say = 'There is a sign that R cannot read. Delete it and type it again.';
     else if (/argument .+ is missing|unused argument/.test(line)) say = 'Check the commas and the names inside the brackets.';
     return say;
   }
