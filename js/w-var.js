@@ -186,7 +186,9 @@
       { t: 5, h: 'One base copied wrongly', p: [['ig', 'The base sequence copied.', 'card'],
                                                  /* IB D1.3.4: errors in DNA replication or repair */
                                                  ['ib', 'IB Biology: errors in **DNA replication** or repair are one cause of gene mutation.']] },
-      { t: 12, h: 'A new allele', p: [['ig', 'The new copy has a different base sequence: a **new allele** of the gene. This change in the **sequence of bases** in the DNA is a **gene mutation**.'],
+      { t: 12, h: 'A new allele', p: [/* Daniel, 30 Nov 2026 ("Yes, add it"): the film shows T opposite C, then the new allele with T and A; this says why */
+                                       ['ig', 'When the strand with the wrong base, T, is copied, **A pairs with the T**. So the new allele has T with A, where the old allele has G with C.'],
+                                       ['ig', 'The new copy has a different base sequence: a **new allele** of the gene. This change in the **sequence of bases** in the DNA is a **gene mutation**.'],
                                        /* IB D1.3.1, D1.3.2 */
                                        ['ib', 'One base replaced by another is a **substitution**. It may change one amino acid of the protein, or none.']] },
       { t: 17, h: 'Mutagens raise the rate', p: [['ig', 'The named causes.', 'card'],
@@ -249,7 +251,7 @@
         if (t < 5) it.push({ id: 'g', text: 'one gene: a length of DNA', x: 150, y: 120, side: 'T' });
         if (t >= 5 && t < 12) {
           it.push({ id: 'o', text: 'the old strands separate', x: 120, y: 120 - 50 * ease(seg(t, 5.3, 7)), side: 'T' });
-          if (t > 9) it.push({ id: 'w', text: 'copied wrongly: T, not G', x: X0 + tw * (AT + .5), y: 120 + 2 * TH + 3 + 50 + 4, side: 'B' });
+          if (t > 9) it.push({ id: 'w', text: 'copied wrongly: T,\u00a0not\u00a0G', x: X0 + tw * (AT + .5), y: 120 + 2 * TH + 3 + 50 + 4, side: 'B' });
         }
         if (t >= 12 && t < 17) it.push({ id: 'oa', text: 'the old allele', x: 120, y: 52, side: 'T' });
         if (t >= 12) it.push({ id: 'na', text: t < 17 ? 'the new allele: one base changed' : 'more changes, at random places', x: X0 + tw * (AT + .5), y: 250, side: 'B' });
