@@ -232,7 +232,7 @@
       read: function (pill) { pill('a', Math.round(P[ground][gen] * 100) + ' % dark', 'ok', 'Population:'); pill('n', String(gen), 'warn', 'Generation:'); }
     };
     var V = MV({ scene: scene, aria: 'Rock pocket mice, some dark and some sandy, on a ground of black lava or light sandy rock, with a bar chart of the share of dark and sandy mice. Generation by generation, the colour that matches the rock becomes more common.',
-      barLabel: 'The ground', buttons: [['lava', 'Black lava'], ['sand', 'Sandy rock'], ['next', 'Next generation ▸'], ['reset', 'Start again']],
+      barLabel: 'The ground', buttons: [['lava', 'Black lava'], ['sand', 'Sandy rock'], ['next', 'Next generation ▸', 'memv__btn--act'], ['reset', 'Start again', 'memv__btn--act']],
       read: [['a', 'Population:'], ['n', 'Generation:']],
       onButton: function (id) {
         if (id === 'next') gen = Math.min(14, gen + 1); else if (id === 'reset') gen = 0; else { ground = id; gen = 0; }
