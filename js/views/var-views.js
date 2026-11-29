@@ -158,41 +158,98 @@
   var GENE = 'ATGGCTTCAGGAACCTGATAG';
   Views.add('dna', function (spec, ctx) {
     var W = 600, H = 300, foc = null, t = 0, at = 9;
+    /* the rate of mutation (Daniel, 29 Nov 2026: "showing the rate one way or another in that image, and showing that when you
+       have ionizing radiation, the rate increases"): the same gene copied again and again, without a mutagen and with one.
+       Each copy may gain one changed base, at a random place. The numbers are made up, to show the idea: real mutations are
+       far rarer. What differs is only how OFTEN a change happens. */
+    var RATE = { none: .02, rad: .14, tar: .08 }, MAXN = 240, PER = 18, YMAX = 44;
+    function fresh(kind) { return { kind: kind, n: 0, k0: 0, k1: 0, acc: 0, r0: [], r1: [], hist: [[0, 0, 0]], ra: D.rng(3), rb: D.rng(83) }   /* seeds: an ordinary count without a mutagen (about 2 in 100) */; }
+    var sim = fresh('rad');
+    function copyOnce() {
+      sim.n++;
+      var h0 = sim.ra() < RATE.none, h1 = sim.rb() < RATE[sim.kind];
+      var p0 = Math.floor(sim.ra() * GENE.length), p1 = Math.floor(sim.rb() * GENE.length);
+      if (h0) sim.k0++; if (h1) sim.k1++;
+      sim.r0.push(h0 ? p0 : -1); sim.r1.push(h1 ? p1 : -1);
+      if (sim.r0.length > 7) { sim.r0.shift(); sim.r1.shift(); }
+      sim.hist.push([sim.n, sim.k0, sim.k1]);
+    }
+    function run(dt) { if (sim.n >= MAXN) return; sim.acc += dt * PER; while (sim.acc >= 1 && sim.n < MAXN) { sim.acc -= 1; copyOnce(); } }
+    var AMBER = '#FFD86B';
+    var WRONG = { A: 'C', G: 'A', T: 'G', C: 'T' };
+    function copyRow(c, x, y, w, pos) {
+      var seq = pos >= 0 ? GENE.slice(0, pos) + WRONG[GENE.charAt(pos)] + GENE.slice(pos + 1) : GENE;   /* a changed base is a different base: its colour changes */
+      D.baseTiles(c, seq, x, y, w, { single: true, h: 8 });
+      if (pos >= 0) { var tw = w / GENE.length; c.strokeStyle = C.white; c.lineWidth = 2; D.rr(c, x + tw * pos - 1.5, y - 2, tw + 3, 12, 3); c.stroke(); }
+    }
+    function rateScene(c) {
+      var rad = sim.kind === 'rad';
+      D.text(c, 'No mutagen', 150, 20, { size: 13, color: C.dim });
+      D.text(c, rad ? 'With ionising radiation' : 'With tar (a chemical)', 450, 20, { size: 13, color: AMBER });
+      /* the mutagen, coming down onto the right column */
+      if (rad) {
+        c.strokeStyle = 'rgba(255,226,120,.9)'; c.lineWidth = 2;
+        [350, 440, 530].forEach(function (rx, q) {
+          c.beginPath(); for (var s = 0; s <= 1; s += .05) { var yy = 30 + 82 * s; c[s ? 'lineTo' : 'moveTo'](rx + Math.sin(s * 22 - t * 7 + q) * 4, yy); } c.stroke();
+        });
+      } else {
+        c.fillStyle = 'rgba(150,110,80,.95)';
+        for (var q = 0; q < 12; q++) { var fy = 30 + ((q * 23 + t * 46) % 84), fx = 330 + (q * 37) % 220; c.beginPath(); c.arc(fx, fy, 3.2, 0, TAU); c.fill(); }
+      }
+      for (var r = 0; r < 7; r++) {
+        var y = 34 + r * 12;
+        if (r < sim.r0.length) copyRow(c, 18, y, 264, sim.r0[r]);
+        if (r < sim.r1.length) copyRow(c, 318, y, 264, sim.r1[r]);
+      }
+      D.text(c, 'each row: one copy of the gene · white box: a changed base', W / 2, 128, { size: 11, color: C.dim, weight: 500 });
+      /* the graph: mutations against copies, two lines; the steeper line is the higher rate */
+      var X = 58, Y = 146, GW = 500, GH = 116;
+      c.strokeStyle = C.dim; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X, Y); c.lineTo(X, Y + GH); c.lineTo(X + GW, Y + GH); c.stroke();
+      [0, 20, 40].forEach(function (v) { var yy = Y + GH - GH * v / YMAX; D.text(c, String(v), X - 12, yy, { size: 11, color: C.dim, weight: 500 }); c.strokeStyle = C.grid; c.lineWidth = 1; c.beginPath(); c.moveTo(X, yy); c.lineTo(X + GW, yy); c.stroke(); });
+      [[1, C.dim, 'no mutagen', -11], [2, AMBER, rad ? 'with radiation' : 'with tar', -12]].forEach(function (L) {
+        c.strokeStyle = L[1]; c.lineWidth = 2.4; c.beginPath();
+        sim.hist.forEach(function (h, i) { var xx = X + GW * h[0] / MAXN, yy = Y + GH - GH * h[L[0]] / YMAX; c[i ? 'lineTo' : 'moveTo'](xx, yy); });
+        c.stroke();
+        var e = sim.hist[sim.hist.length - 1], ex = X + GW * e[0] / MAXN, ey = Y + GH - GH * e[L[0]] / YMAX;
+        if (sim.n > 30) D.text(c, L[2] + ': ' + e[L[0]], Math.min(ex + 8, X + GW - 70), ey + L[3], { size: 11.5, color: L[1], align: 'left' });
+      });
+      D.text(c, sim.n >= 40 ? 'copies of the gene made: ' + sim.n + ' · rate: ' + Math.round(100 * sim.k0 / sim.n) + ' in 100 without, ' + Math.round(100 * sim.k1 / sim.n) + ' in 100 with' : 'copies of the gene made: ' + sim.n, X + GW / 2, Y + GH + 16, { size: 12, color: C.ink });
+      c.save(); c.translate(20, Y + GH / 2); c.rotate(-Math.PI / 2); D.text(c, 'mutations', 0, 0, { size: 12 }); c.restore();
+    }
     var scene = {
       W: W, H: H,
-      tick: function (dt) { t += dt; },
+      tick: function (dt) { t += dt; if (foc === 'causes') run(dt); },
       draw: function (c) {
         D.frame(c, 0, 0, W, H, 16, function () {
+          if (foc === 'causes') { rateScene(c); return; }
           var mut = foc === 'change' || foc === 'random' || foc === 'allele';
           var seq = mut ? GENE.slice(0, at) + 'T' + GENE.slice(at + 1) : GENE;
           D.text(c, mut ? 'the new allele' : 'one allele of a gene', W / 2, 46, { size: 15, color: C.ink });
           D.baseTiles(c, seq, 30, 78, W - 60, { mark: mut ? at : -1, h: 30 });
-          if (foc === 'causes') {
-            /* ionising radiation: wavy rays reaching the DNA */
-            c.strokeStyle = 'rgba(200,180,255,.9)'; c.lineWidth = 2.2;
-            for (var r = 0; r < 3; r++) {
-              c.beginPath();
-              for (var s = 0; s <= 1; s += .02) { var x = 150 + r * 130 + s * 60, y = 196 - s * 40 + Math.sin(s * 30 + t * 6) * 5; c[s ? 'lineTo' : 'moveTo'](x, y); }
-              c.stroke();
-            }
-          }
         });
       },
       labels: function () {
+        if (foc === 'causes') return [];
         var tw = (W - 60) / GENE.length, x = 30 + tw * (at + .5);
         var it = [{ id: 'dna', text: 'the DNA of a gene: two strands of paired bases', x: 120, y: 150, side: 'B' }];
         if (foc === 'change' || foc === 'random' || foc === 'allele') it.push({ id: 'new', text: 'one base changed: G to T', x: x, y: 76, side: 'T' });
-        if (foc === 'causes') it.push({ id: 'ray', text: 'ionising radiation', x: 300, y: 190, side: 'B' });
         return it;
       }
     };
-    var V = MV({ scene: scene, aria: 'A length of DNA from one gene: two rows of paired bases, A with T and G with C. When a card about mutation is open, one base is a different base: a new allele.',
+    var V = MV({ scene: scene, aria: 'A length of DNA from one gene: two rows of paired bases, A with T and G with C. When a card about mutation is open, one base is a different base: a new allele. With the card about what increases the rate: the gene is copied again and again, in one column without a mutagen and in the other with ionising radiation or tar. Changed bases appear more often in the second column, and a graph of mutations against copies shows its line rising more steeply.',
+      barLabel: 'The mutagen', buttons: [['rad', 'Ionising radiation'], ['tar', 'Tar in tobacco smoke'], ['again', 'Start again', 'memv__btn--act']],
+      onButton: function (id) { sim = fresh(id === 'again' ? sim.kind : id); V.press(sim.kind); V.paint(); },
       key: { all: [['A', 'base A'], ['T', 'base T'], ['G', 'base G'], ['C', 'base C']], sets: [['base A', 'base T', 'base G', 'base C']], now: function () { return ['base A', 'base T', 'base G', 'base C']; } } });
+    V.press(sim.kind);
+    function bar(show) { var b = V.el.querySelector('.memv__bar'); if (b && b.hidden === show) { b.hidden = !show; V.full(); } }
+    bar(false);
     return {
-      el: V.el, start: function () { V.start(); }, stop: V.stop,
+      el: V.el,
+      start: function () { if (V.isStill()) while (sim.n < MAXN) copyOnce(); V.start(); },
+      stop: V.stop,
       say: 'The base sequence of a gene, one base at a time',
-      credit: 'Bases drawn in the colours of the Inheritance Lab. A real gene is hundreds to thousands of bases long.',
-      focus: function (part) { foc = part; V.names(); V.paint(); }
+      credit: 'Bases drawn in the colours of the Inheritance Lab. A real gene is hundreds to thousands of bases long. The numbers of mutations are made up, to show the idea: real mutations are much rarer.',
+      focus: function (part) { foc = part; bar(part === 'causes'); V.names(); V.paint(); }
     };
   });
 
@@ -321,8 +378,44 @@
   Views.add('sources', function (spec, ctx) {
     var W = 600, H = 330, foc = null;
     var PARTS = [['mut', 'mutation: new alleles', 150, 85], ['meiosis', 'meiosis: different gametes', 450, 85], ['mating', 'random mating', 150, 245], ['fert', 'random fertilisation', 450, 245]];
+    /* random fertilisation (Daniel, 29 Nov 2026: "you don't really know what you're looking at"): four sperm cells, each with
+       its own combination of alleles; any one of them fuses with the egg cell, a different one each time, so each zygote has a
+       different new combination. Bands: gene 1 and gene 2, two alleles each */
+    var t = 0, COMBO = [['#F06A5E', C.G], [C.Cb, C.G], ['#F06A5E', '#F9A8D4'], [C.Cb, '#F9A8D4']], ORD = [2, 0, 3, 1], EGG = [C.Cb, C.G];   /* gene 1: yellow or red; gene 2: green or pink */
+    function rods(c, x, y, sp) {   /* the zygote's two genes: the egg cell's allele, then the sperm cell's, beside each other */
+      [[EGG[0], sp[0]], [EGG[1], sp[1]]].forEach(function (g, i) {
+        [[0, g[0]], [1, g[1]]].forEach(function (b) { c.fillStyle = b[1]; D.rr(c, x - 14 + i * 16 + b[0] * 7, y - 11, 6, 22, 3); c.fill(); });
+      });
+    }
+    function fertPanel(c, x, y) {
+      var cyc = Math.floor(t / 5), p = (t % 5) / 5, win = ORD[((cyc % 4) + 4) % 4], k = ease(seg(p, .12, .5)), ex = x + 4, ey = y - 6, zx = x + 88;
+      /* the egg cell */
+      c.fillStyle = 'rgba(251,146,60,.22)'; c.strokeStyle = C.mum; c.lineWidth = 2; c.beginPath(); c.arc(ex, ey, 32, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(14,29,46,.55)'; c.beginPath(); c.arc(ex, ey, 14, 0, TAU); c.fill();
+      c.fillStyle = EGG[0]; c.fillRect(ex - 7, ey - 8, 4, 16); c.fillStyle = EGG[1]; c.fillRect(ex + 3, ey - 8, 4, 16);
+      D.text(c, 'egg cell', ex, ey - 42, { size: 10.5, color: C.ink, weight: 500 });
+      /* the sperm cells, each genetically different */
+      D.text(c, 'sperm cells', x - 88, y - 58, { size: 10.5, color: C.ink, weight: 500 });
+      for (var j = 0; j < 4; j++) {
+        var sx = x - 84, sy = y - 42 + j * 20, isWin = j === win, tx = isWin ? lerp(sx, ex - 36, k) : sx + 3 * Math.sin(t * 1.5 + j * 2), ty = isWin ? lerp(sy, ey, k) : sy + 2 * Math.sin(t * 2 + j);
+        if (!(isWin && p > .62)) D.sperm(c, tx, ty, isWin ? Math.atan2(ey - sy, ex - 36 - sx) : 0, 1, COMBO[j], { w: 3 * Math.sin(t * 9 + j), hi: isWin && k > .05 });
+      }
+      /* the zygote, with a new combination each time */
+      var za = clamp((p - .6) / .1), base = c.globalAlpha;
+      if (za > 0) {
+        c.globalAlpha = za * base;
+        c.strokeStyle = C.net; c.lineWidth = 2; c.beginPath(); c.moveTo(ex + 37, ey); c.lineTo(zx - 34, ey); c.stroke();
+        c.fillStyle = C.net; c.beginPath(); c.moveTo(zx - 28, ey); c.lineTo(zx - 36, ey - 5); c.lineTo(zx - 36, ey + 5); c.fill();
+        c.fillStyle = 'rgba(190,220,245,.10)'; c.strokeStyle = C.net; c.lineWidth = 2; c.beginPath(); c.arc(zx, ey, 25, 0, TAU); c.fill(); c.stroke();
+        rods(c, zx, ey, COMBO[win]);
+        D.text(c, 'zygote', zx, ey - 36, { size: 10.5, color: C.ink, weight: 500 });
+        c.globalAlpha = base;
+      }
+      D.text(c, 'any one of many sperm cells can fuse with the egg', x, y + 42, { size: 10.5, color: C.ink, weight: 500 });
+      D.text(c, 'each zygote has a new combination of alleles', x, y + 56, { size: 10.5, color: C.ink, weight: 500 });
+    }
     var scene = {
-      W: W, H: H, tick: function () {},
+      W: W, H: H, tick: function (dt) { t += dt; },
       draw: function (c) {
         D.frame(c, 0, 0, W, H, 16, function () {
           PARTS.forEach(function (q) {
@@ -335,16 +428,15 @@
               [[x + 30, y - 28, C.mum], [x + 80, y - 28, C.dad], [x + 30, y + 28, C.dad], [x + 80, y + 28, C.mum]].forEach(function (g) { c.beginPath(); c.arc(g[0], g[1], 18, 0, TAU); c.stroke(); D.rod(c, g[0], g[1], 22, 6, g[2]); }); }
             if (q[0] === 'mating') { D.mouse(c, x - 60, y + 10, 16, C.sandyMouse); D.mouse(c, x + 60, y + 10, 16, C.darkMouse, { flip: 1 });
               c.strokeStyle = C.net; c.setLineDash([5, 5]); c.lineWidth = 2; c.beginPath(); c.moveTo(x - 30, y - 10); c.lineTo(x + 30, y - 10); c.stroke(); c.setLineDash([]); }
-            if (q[0] === 'fert') { c.fillStyle = 'rgba(251,146,60,.25)'; c.strokeStyle = C.mum; c.lineWidth = 2; c.beginPath(); c.arc(x + 50, y, 40, 0, TAU); c.fill(); c.stroke();
-              for (var k = 0; k < 4; k++) { var sx = x - 90 + k * 22, sy = y - 30 + k * 20; c.fillStyle = C.dad; c.beginPath(); c.ellipse(sx, sy, 7, 4.6, 0, 0, TAU); c.fill(); } }
+            if (q[0] === 'fert') fertPanel(c, x, y);
             c.globalAlpha = 1;
           });
         });
       },
       labels: function () { return PARTS.map(function (q) { return { id: q[0], text: q[1], x: q[2], y: q[3] + (q[3] < 150 ? -68 : 68), side: q[3] < 150 ? 'T' : 'B' }; }); }
     };
-    var V = MV({ scene: scene, aria: 'Four panels: a gene with one base changed (mutation), a cell making genetically different gametes (meiosis), two mice that may mate (random mating), and many sperm cells round one egg cell (random fertilisation).' });
-    return { el: V.el, start: function () { V.start(); }, stop: V.stop,
+    var V = MV({ scene: scene, aria: 'Four panels: a gene with one base changed (mutation), a cell making genetically different gametes (meiosis), two mice that may mate (random mating), and four genetically different sperm cells, one of which fuses with one egg cell to make a zygote with a new combination of alleles; a different sperm cell each time (random fertilisation).' });
+    return { el: V.el, start: function () { if (V.isStill()) t = 4.2; V.start(); }, stop: V.stop,
       say: 'Four sources of genetic variation in a population',
       focus: function (part) { foc = PARTS.some(function (q) { return q[0] === part; }) ? part : null; V.names(); V.paint(); } };
   });
@@ -385,44 +477,81 @@
 
   /* ======================================================================= 10. Plot variation in R: the plots R draws */
   Views.add('rplot', function (spec, ctx) {
-    var W = 600, H = 330, mode = 'hist';
+    /* Daniel, 29 Nov 2026: "show immediately the plot that is run by the code on the left … so that you don't have to scroll
+       down … make it very clear with a little message that's saying this plot is what the code … in the dark box does". The R box
+       (w-var.js rconsole) sends R's own graph here (the event 'vw-rplot'); a strip at the top says where it comes from. */
+    var W = 600, H = 366, TOP = 34, mode = 'hist', mine = null, count = 0;
     var heights = CLASS.map(function (p) { return p.h; });
+    function drawHist(c) {
+      var GX = 80, GY = 40, GW = 470, GH = 210;
+      c.strokeStyle = '#000'; c.lineWidth = 1.2; c.font = '13px Arial, sans-serif'; c.fillStyle = '#000'; c.textAlign = 'center';
+      var br = [140, 145, 150, 155, 160, 165, 170], cnt = [0, 0, 0, 0, 0, 0];
+      heights.forEach(function (h) { for (var i = 0; i < 6; i++) if (h > br[i] - (i ? 0 : 1) && h <= br[i + 1]) { cnt[i]++; break; } });
+      var bw = GW / 6;
+      c.textAlign = 'right'; [0, 2, 4, 6, 8, 10, 12].forEach(function (v) { var yy = GY + GH - GH * v / 14; c.fillText(String(v), GX - 10, yy + 4); c.beginPath(); c.moveTo(GX - 6, yy); c.lineTo(GX - 2, yy); c.stroke(); });
+      c.save(); c.translate(GX - 42, GY + GH / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('Frequency', 0, 0); c.restore(); c.textAlign = 'center';
+      cnt.forEach(function (n, k) { var hh = GH * n / 14; c.fillStyle = '#D3D3D3'; c.fillRect(GX + k * bw, GY + GH - hh, bw, hh); c.strokeRect(GX + k * bw, GY + GH - hh, bw, hh); });
+      c.fillStyle = '#000'; br.forEach(function (b, k) { c.fillText(String(b), GX + k * bw, GY + GH + 18); });
+      c.fillText('height_cm', GX + GW / 2, GY + GH + 42); c.font = 'bold 14px Arial, sans-serif'; c.fillText('Histogram of height_cm', GX + GW / 2, 22);
+    }
+    function drawBox(c) {
+      var GX = 80, GY = 40, GW = 470, GH = 210;
+      c.strokeStyle = '#000'; c.lineWidth = 1.2; c.font = '13px Arial, sans-serif'; c.fillStyle = '#000';
+      var s = heights.slice().sort(function (a, b) { return a - b; }), q = function (p) { var k = (s.length - 1) * p, f = Math.floor(k); return s[f] + (s[Math.min(s.length - 1, f + 1)] - s[f]) * (k - f); };
+      var y = function (v) { return GY + GH - GH * (v - 135) / 35; }, cx = GX + GW / 2;
+      c.strokeRect(cx - 70, y(q(.75)), 140, y(q(.25)) - y(q(.75)));
+      c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 70, y(q(.5))); c.lineTo(cx + 70, y(q(.5))); c.stroke(); c.lineWidth = 1.2;
+      c.setLineDash([5, 4]); c.beginPath(); c.moveTo(cx, y(q(.75))); c.lineTo(cx, y(s[s.length - 1])); c.moveTo(cx, y(q(.25))); c.lineTo(cx, y(s[0])); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.moveTo(cx - 35, y(s[s.length - 1])); c.lineTo(cx + 35, y(s[s.length - 1])); c.moveTo(cx - 35, y(s[0])); c.lineTo(cx + 35, y(s[0])); c.stroke();
+      c.textAlign = 'right'; [140, 150, 160, 170].forEach(function (v) { c.fillText(String(v), GX - 8, y(v) + 4); });
+      c.textAlign = 'center'; c.font = 'bold 14px Arial, sans-serif'; c.fillText('boxplot(height_cm)', cx, 22);
+    }
+    /* the graph itself, on a white page of w × h */
+    function page(c, w, h) {
+      c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, h);
+      if (mode === 'mine' && mine) { var k = Math.min(w / mine.width, h / mine.height), iw = mine.width * k, ih = mine.height * k; c.drawImage(mine, (w - iw) / 2, (h - ih) / 2, iw, ih); return; }
+      if (mode === 'mine') { c.fillStyle = '#333'; c.font = '15px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('Press \u25B6 Run in R: your graph appears here.', w / 2, h / 2); return; }
+      c.save(); c.scale(w / 600, h / 330); if (mode === 'hist') drawHist(c); else drawBox(c); c.restore();
+    }
     var scene = {
       W: W, H: H, tick: function () {},
       draw: function (c) {
-        /* R's own look: a white page, black lines, grey bars, as hist() and boxplot() draw them */
-        c.fillStyle = '#FFFFFF'; D.rr(c, 0, 0, W, H, 14); c.fill();
-        var GX = 80, GY = 40, GW = 470, GH = 210;
-        c.strokeStyle = '#000'; c.lineWidth = 1.2; c.font = '13px Arial, sans-serif'; c.fillStyle = '#000'; c.textAlign = 'center';
-        if (mode === 'hist') {
-          var br = [140, 145, 150, 155, 160, 165, 170], cnt = [0, 0, 0, 0, 0, 0];
-          heights.forEach(function (h) { for (var i = 0; i < 6; i++) if (h > br[i] - (i ? 0 : 1) && h <= br[i + 1]) { cnt[i]++; break; } });
-          var bw = GW / 6;
-          c.textAlign = 'right'; [0, 2, 4, 6, 8, 10, 12].forEach(function (v) { var yy = GY + GH - GH * v / 14; c.fillText(String(v), GX - 10, yy + 4); c.beginPath(); c.moveTo(GX - 6, yy); c.lineTo(GX - 2, yy); c.stroke(); });
-          c.save(); c.translate(GX - 42, GY + GH / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('Frequency', 0, 0); c.restore(); c.textAlign = 'center';
-          cnt.forEach(function (n, i) { var hh = GH * n / 14; c.fillStyle = '#D3D3D3'; c.fillRect(GX + i * bw, GY + GH - hh, bw, hh); c.strokeRect(GX + i * bw, GY + GH - hh, bw, hh); });
-          c.fillStyle = '#000'; br.forEach(function (b, i) { c.fillText(String(b), GX + i * bw, GY + GH + 18); });
-          c.fillText('height_cm', GX + GW / 2, GY + GH + 42); c.font = 'bold 14px Arial, sans-serif'; c.fillText('Histogram of height_cm', GX + GW / 2, 22);
-        } else {
-          var s = heights.slice().sort(function (a, b) { return a - b; }), q = function (p) { var k = (s.length - 1) * p, f = Math.floor(k); return s[f] + (s[Math.min(s.length - 1, f + 1)] - s[f]) * (k - f); };
-          var y = function (v) { return GY + GH - GH * (v - 135) / 35; }, cx = GX + GW / 2;
-          c.strokeRect(cx - 70, y(q(.75)), 140, y(q(.25)) - y(q(.75)));
-          c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 70, y(q(.5))); c.lineTo(cx + 70, y(q(.5))); c.stroke(); c.lineWidth = 1.2;
-          c.setLineDash([5, 4]); c.beginPath(); c.moveTo(cx, y(q(.75))); c.lineTo(cx, y(s[s.length - 1])); c.moveTo(cx, y(q(.25))); c.lineTo(cx, y(s[0])); c.stroke(); c.setLineDash([]);
-          c.beginPath(); c.moveTo(cx - 35, y(s[s.length - 1])); c.lineTo(cx + 35, y(s[s.length - 1])); c.moveTo(cx - 35, y(s[0])); c.lineTo(cx + 35, y(s[0])); c.stroke();
-          c.textAlign = 'right'; [140, 150, 160, 170].forEach(function (v) { c.fillText(String(v), GX - 8, y(v) + 4); });
-          c.textAlign = 'center'; c.font = 'bold 14px Arial, sans-serif'; c.fillText('boxplot(height_cm)', cx, 22);
-        }
+        c.save(); D.rr(c, 0, 0, W, H, 14); c.clip();
+        c.fillStyle = '#0E1D2E'; c.fillRect(0, 0, W, TOP);
+        var msg = mode === 'mine' ? (mine ? (count > 1 ? 'Your graph: the last of the ' + count + ' that your code drew' : 'Your graph: what the code in the dark box draws') : 'Your graph will be here: press Run in R')
+          : (mode === 'hist' ? 'The class, drawn by hist(height_cm)' : 'The class, drawn by boxplot(height_cm)');
+        D.text(c, msg, W / 2, TOP / 2 + 1, { size: 14, color: C.ink, weight: 600 });
+        c.save(); c.translate(0, TOP); page(c, W, H - TOP); c.restore();
+        c.restore();
       },
       labels: function () { return []; }
     };
-    var V = MV({ scene: scene, aria: 'The heights of the class as R draws them: a histogram with grey bars, or a box-and-whisker plot.',
-      barLabel: 'Which plot', buttons: [['hist', 'hist(): a histogram'], ['box', 'boxplot(): IB']],
-      onButton: function (id) { mode = id; V.press(id); V.paint(); } });
+    var V = MV({ scene: scene, aria: 'The graph that R draws for the code in the dark box: the class as a histogram, as a box-and-whisker plot, or your own graph after Run in R.',
+      barLabel: 'Which graph', buttons: [['mine', 'Your graph'], ['hist', 'Histogram'], ['box', 'Box plot (IB)'], ['save', 'Save this graph', 'memv__btn--act']],
+      onButton: function (id) {
+        if (id === 'save') { saveIt(); return; }
+        mode = id; V.press(id); V.paint();
+      } });
+    function saveIt() {
+      var cv = document.createElement('canvas'), sc = 2; cv.width = 600 * sc; cv.height = 332 * sc;
+      var g = cv.getContext('2d'); g.scale(sc, sc); page(g, 600, 332);
+      cv.toBlob(function (b) { if (!b) return; var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'my-graph.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }, 'image/png');
+    }
+    V.press(mode);
+    /* R's graph arrives: show it at once */
+    window.addEventListener('vw-rplot', function (e) {
+      var im = e.detail && e.detail.images || []; if (!im.length) return;
+      mine = im[im.length - 1]; count = im.length; mode = 'mine'; V.press('mine'); V.paint();
+    });
+    /* with the IB lines switched off, the box plot button goes too (css), and the picture goes back to the histogram */
+    if (window.MutationObserver) new MutationObserver(function () {
+      if (document.documentElement.classList.contains('no-extras') && mode === 'box') { mode = 'hist'; V.press('hist'); V.paint(); }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return { el: V.el, start: function () { V.start(); V.press(mode); }, stop: V.stop,
-      say: 'The same class, drawn by R',
-      credit: 'Drawn here as R draws it; the R box below runs real R in this page.',
-      focus: function (part) { if (part === 'box') { mode = 'box'; V.press('box'); } else if (part === 'hist' || part === 'describe') { mode = 'hist'; V.press('hist'); } V.paint(); } };
+      say: 'The graph that the code in the dark box draws',
+      credit: 'The histogram and the box plot are drawn here as R draws them; after Run in R, the picture is R\u2019s own.',
+      /* a card opens or shuts: the pupil's own graph, once drawn, stays */
+      focus: function (part) { if (!mine) { if (part === 'box') { mode = 'box'; V.press('box'); } else if (part === 'hist' || part === 'describe') { mode = 'hist'; V.press('hist'); } } V.paint(); } };
   });
 
 })(window);

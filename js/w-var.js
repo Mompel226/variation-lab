@@ -190,6 +190,7 @@
                                        /* IB D1.3.1, D1.3.2 */
                                        ['ib', 'One base replaced by another is a **substitution**. It may change one amino acid of the protein, or none.']] },
       { t: 17, h: 'Mutagens raise the rate', p: [['ig', 'The named causes.', 'card'],
+                                                  ['ig', 'In the picture the rays change bases at **random places**. With a mutagen, changes happen **more often**: the **rate** of mutation is higher.'],
                                                   /* IB D1.3.5: randomness */
                                                   ['ib', 'Mutations happen **at random places**: no mechanism makes a chosen base change to give a useful feature.'],
                                                   ['bey', '**Ultraviolet light** in sunlight also causes mutations, in the cells of the skin.']] }
@@ -221,17 +222,21 @@
             c.globalAlpha = (.55 + .45 * (1 - a)) * (1 - seg(t, 17, 17.8));
             D.baseTiles(c, GENE, X0, 52, WW, { h: TH });
             c.globalAlpha = 1;
-            D.baseTiles(c, newSeq, X0, 190, WW, { h: TH, mark: AT });
+            /* mutagens: rays (yellow, never violet: violet is extension), and more changes at random places. Each ray that reaches a
+               base changes it, so the bases themselves change (Daniel, 29 Nov 2026: "you don't see any changes happening") */
+            var hits = [3, 15, 18], MUT = { A: 'C', G: 'A', T: 'G', C: 'T' }, seq3 = newSeq.split(''), nMut = 0;
+            for (var h = 0; h < 3; h++) if (t > 18.4 + h * .9) { seq3[hits[h]] = MUT[seq3[hits[h]]]; nMut++; }
+            seq3 = seq3.join('');
+            D.baseTiles(c, seq3, X0, 190, WW, { h: TH, mark: AT });
             if (t >= 17) {
-              /* mutagens: rays and a chemical, and more changes at random places */
-              var r = D.rng(5), hits = [3, 15, 18], k2 = seg(t, 18, 22);
-              c.strokeStyle = 'rgba(200,180,255,.9)'; c.lineWidth = 2.2;
+              c.strokeStyle = 'rgba(255,226,120,.95)'; c.lineWidth = 2.2;
               for (var q = 0; q < 3; q++) {
                 /* each ray comes down from above and ends on the base it changes */
                 var x = X0 + tw * (hits[q] + .5), reach = ease(seg(t, 17.6 + q * .9, 18.4 + q * .9)), yEnd = lerp(20, 184, reach);
                 if (reach > 0) { c.beginPath(); for (var s = 0; s <= 1; s += .04) { var yy = lerp(20, yEnd, s); c[s ? 'lineTo' : 'moveTo'](x + Math.sin(s * 26 - t * 4) * 5, yy); } c.stroke(); }
-                if (t > 18.4 + q * .9) { c.strokeStyle = C.white; c.lineWidth = 2.4; D.rr(c, X0 + tw * hits[q] - 1, 187, tw + 2, 2 * TH + 9, 5); c.stroke(); c.strokeStyle = 'rgba(200,180,255,.9)'; c.lineWidth = 2.2; }
+                if (t > 18.4 + q * .9) { c.strokeStyle = C.white; c.lineWidth = 2.4; D.rr(c, X0 + tw * hits[q] - 1, 187, tw + 2, 2 * TH + 9, 5); c.stroke(); c.strokeStyle = 'rgba(255,226,120,.95)'; c.lineWidth = 2.2; }
               }
+              D.text(c, 'bases changed by the rays: ' + nMut, 130, 24, { size: 13, color: C.ink });
             }
           }
         });
@@ -279,6 +284,7 @@
         D.rod(c, x + 26, y + 2, 38, 9, col[1], .6, C.G);
       }
       var MUM = [C.mum, '#C2410C'], DAD = [C.dad, '#0E7490'];
+      var SPB = [['#F06A5E', C.G], [C.Cb, C.G], ['#F06A5E', '#F9A8D4'], [C.Cb, '#F9A8D4']];   /* sperm cells' alleles: gene 1 (yellow or red), gene 2 (green or pink) */
       function gamete(c, x, y, a, b, mut) {
         c.fillStyle = 'rgba(190,220,245,.08)'; c.strokeStyle = C.edge; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, 24, 0, TAU); c.fill(); c.stroke();
         D.rod(c, x - 7, y, 30, 7, a, .3, mut ? C.white : C.Cb); D.rod(c, x + 8, y + 3, 18, 7, b, .6, C.G);
@@ -313,13 +319,14 @@
             var k = ease(seg(t, 17, 20)), win = 4;
             for (var j = 0; j < 9; j++) {
               var sx = 60 + (j % 3) * 50, sy = 90 + Math.floor(j / 3) * 90, tx = j === win ? lerp(sx, ex - 66, k) : sx + 20 * k, ty = j === win ? lerp(sy, ey, k) : sy;
-              c.fillStyle = C.dad; c.beginPath(); c.ellipse(tx, ty, 9, 6, 0, 0, TAU); c.fill();
-              c.strokeStyle = C.dad; c.lineWidth = 1.6; c.beginPath(); c.moveTo(tx - 9, ty); c.quadraticCurveTo(tx - 22, ty - 6 + Math.sin(t * 8 + j) * 4, tx - 34, ty); c.stroke();
+              /* each sperm cell carries its own combination of alleles (two bands: gene 1, gene 2); the one that fuses gives its
+                 bands to the zygote (29 Nov 2026) */
+              if (!(j === win && k >= 1)) D.sperm(c, tx, ty, j === win ? Math.atan2(ey - sy, ex - sx) * (1 - k) : 0, 1.15, SPB[j % 4], { w: Math.sin(t * 8 + j) * 4, hi: j === win && k > 0 });
             }
             if (k >= 1) {
-              /* the zygote: one of each pair from each parent */
-              D.rod(c, ex - 22, ey - 4, 56, 9, MUM[0], .3, C.Cb); D.rod(c, ex - 8, ey - 4, 56, 9, DAD[0], .3, C.white);
-              D.rod(c, ex + 12, ey + 4, 34, 9, MUM[1], .6, C.G); D.rod(c, ex + 26, ey + 4, 34, 9, DAD[1], .6, C.G);
+              /* the zygote: one of each pair from each parent: the egg cell's chromosomes and the winning sperm cell's */
+              D.rod(c, ex - 22, ey - 4, 56, 9, MUM[0], .3, C.Cb); D.rod(c, ex - 8, ey - 4, 56, 9, DAD[0], .3, SPB[win % 4][0]);
+              D.rod(c, ex + 12, ey + 4, 34, 9, MUM[1], .6, C.G); D.rod(c, ex + 26, ey + 4, 34, 9, DAD[1], .6, SPB[win % 4][1]);
             }
           }
         });
@@ -638,25 +645,43 @@
     'range(height_cm)         # the smallest and the largest value: 140 166\n' +
     'diff(range(height_cm))   # the range, the largest minus the smallest: 26\n' +
     'hist(height_cm)          # a histogram: continuous data';
+  /* Daniel, 29 Nov 2026: "show immediately the plot that is run by the code on the left … make it very clear with a little
+     message … for the try next, make sure that all of the steps are nicely separated and highlighted … just add a few, I don't know,
+     3 more steps for them to realize how powerful this is and how fun it is". Each step is a card with its own button: it puts its
+     code in the box and runs it, so nothing has to be typed. */
+  var BASE = R_CODE.split('\n').slice(0, 2).join('\n') + '\n';
+  function classCode(g) { return D.CLASS.filter(function (p) { return p.g === g; }).map(function (p) { return p.h; }).join(', '); }
+  var R_STEPS = [
+    { id: 'colour', h: 'Add colour', t: 'Change the colour: try <code>"tomato"</code>, <code>"gold"</code> or <code>"purple"</code>. The bars can have a white edge with <code>border = "white"</code>.',
+      code: BASE + 'hist(height_cm, col = "steelblue", border = "white")' },
+    { id: 'labels', h: 'Label the graph', t: 'Give it a title and name the axis, with the unit. Change the words.',
+      code: BASE + 'hist(height_cm, col = "steelblue",\n     main = "Heights in our class",\n     xlab = "height / cm", ylab = "number of students")' },
+    { id: 'bars', h: 'Change the bars', t: '<code>breaks</code> sets how many bars R tries to make. Try 4, then 20. Which graph shows the class best?',
+      code: BASE + 'hist(height_cm, breaks = 12, col = "gold",\n     main = "More bars", xlab = "height / cm")' },
+    { id: 'two', h: 'Compare girls and boys', t: 'Two lists, one graph. Which group has the larger range?',
+      code: 'girls <- c(' + classCode('girl') + ')\nboys <- c(' + classCode('boy') + ')\nboxplot(girls, boys, names = c("girls", "boys"),\n        col = c("pink", "lightblue"), ylab = "height / cm")', ib: true },
+    { id: 'one', h: 'Change one height to 190', t: 'One very tall student. Which numbers change, the mean, the range, or both?',
+      code: BASE + 'height_cm[1] <- 190\nmean(height_cm)\nrange(height_cm)\nhist(height_cm, col = "tomato", xlab = "height / cm")' },
+    { id: 'box', h: 'A box plot', t: 'A box-and-whisker plot of the same class. (IB Biology)',
+      code: BASE + 'boxplot(height_cm, col = "lightgreen",\n        main = "The class in a box plot", ylab = "height / cm")', ib: true }
+  ];
   L.add('rconsole', function (spec) {
     var box = widget(spec, 'Your first plots in R', 'This is real R, running in this page. Press Run in R. Nothing you type leaves the page.');
+    box.appendChild(L.h('p', 'vw__rnote', '<span class="vw__rarr">\u25C0 </span><b>The graph in the picture is drawn by the code in this dark box.</b> Change the code, press <b>\u25B6 Run in R</b>, and the picture changes.'));
     var ta = L.h('textarea', 'vw__code vw__rcode');
-    ta.value = R_CODE; ta.rows = 7; ta.spellcheck = false;
+    ta.value = R_CODE; ta.rows = 8; ta.spellcheck = false;
     ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('aria-label', 'R code you can change');
     var row = L.h('div', 'vw__row');
-    row.innerHTML = '<button class="btn vw__go" type="button">▶ Run in R</button><button class="btn btn--ghost vw__new" type="button">Start again</button>';
+    row.innerHTML = '<button class="btn vw__go" type="button">\u25B6 Run in R</button><button class="btn btn--ghost vw__new" type="button">Start again</button>';
     var stat = L.h('p', 'vw__rstat'); stat.setAttribute('role', 'status');
     var out = L.h('div', 'vw__rout'); out.hidden = true;
     box.appendChild(ta); box.appendChild(row); box.appendChild(stat); box.appendChild(out);
     box.appendChild(L.h('p', 'widget__note', '<b>c()</b> puts the 29 heights in one list, named <b>height_cm</b> by the arrow <b>&lt;-</b>. Everything after <b>#</b> is a note for people: R does not run it.'));
-    var tryList = L.h('ol', 'vw__next');
-    tryList.innerHTML = '<li>Change <b>hist</b> to <b>boxplot</b>, then press Run in R again. The box-and-whisker plot is in IB Biology.</li>' +
-      '<li>Label the graph: <code>hist(height_cm, main = "Heights in our class", xlab = "height / cm")</code></li>' +
-      '<li>Change one height to 190, then run again. Which numbers change, the mean, the range, or both?</li>';
-    box.appendChild(L.h('p', 'vw__rtry', '<b>Try next</b>')); box.appendChild(tryList);
+    box.appendChild(L.h('p', 'vw__rtry', '<b>Try next.</b> Each step puts its code in the box and runs it. Then change it yourself.'));
+    var list = L.h('ol', 'vw__rsteps');
     var go = row.querySelector('.vw__go'), mine = false;
     window.VarR.on(function (state, msg) { if (mine || state === 'error') { stat.textContent = msg; stat.className = 'vw__rstat' + (state === 'error' ? ' is-no' : ''); } });
-    function runIt() {
+    function runIt(step) {
       mine = true; go.disabled = true;
       window.VarR.run(ta.value, { w: 480, h: 360, pt: 15 }).then(function (res) {
         out.innerHTML = ''; out.hidden = false;
@@ -665,24 +690,43 @@
           res.out.forEach(function (x) { var sp = document.createElement('span'); if (x.type === 'stderr') sp.className = 'is-err'; sp.textContent = x.data + '\n'; pre.appendChild(sp); });
           out.appendChild(pre);
         }
-        window.VarR.images(res.images, out);
+        if (res.images.length) {
+          window.dispatchEvent(new CustomEvent('vw-rplot', { detail: { images: res.images } }));
+          /* on a phone the picture is folded away above: the graph stands here too */
+          if (window.matchMedia && window.matchMedia('(max-width: 1000px)').matches) window.VarR.images(res.images, out);
+          out.appendChild(L.h('p', 'widget__note', '<b><span class="vw__rarr">\u25C0 </span>Your graph is in the picture.</b>' + (res.images.length > 1 ? ' Your code drew ' + res.images.length + ' graphs: the picture shows the last one.' : '')));
+        }
+        if (step && res.ok) { step.classList.add('is-done'); var tb = step.querySelector('.vw__rstry'); if (tb) tb.textContent = '\u2713 Done \u00B7 try it again'; }
         if (!res.out.length && !res.images.length) out.appendChild(L.h('p', 'widget__note', 'R ran your code. It gave no answer to show: a line that only names a list (like <b>height_cm &lt;- …</b>) prints nothing.'));
       }, function () { /* the status line says why R could not start */ }).then(function () { go.disabled = false; mine = false; });
     }
-    go.addEventListener('click', runIt);
-    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runIt(); } });
-    row.querySelector('.vw__new').addEventListener('click', function () { ta.value = R_CODE; out.innerHTML = ''; out.hidden = true; stat.textContent = ''; });
+    R_STEPS.forEach(function (st) {
+      var li = L.h('li', 'vw__rstep' + (st.ib ? ' sp__lv--ib' : ''));
+      li.innerHTML = '<span class="vw__rsh">' + st.h + (st.ib ? ' <span class="vw__rib">IB</span>' : '') + '</span><span class="vw__rst">' + st.t + '</span><button class="btn btn--ghost vw__rstry" type="button">Try it \u25B6</button>';
+      li.querySelector('.vw__rstry').addEventListener('click', function () {
+        ta.value = st.code; ta.rows = Math.max(8, Math.min(14, st.code.split('\n').length + 1)); ta.scrollTop = 0;
+        runIt(li);
+      });
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    go.addEventListener('click', function () { runIt(null); });
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runIt(null); } });
+    row.querySelector('.vw__new').addEventListener('click', function () { ta.value = R_CODE; ta.rows = 8; out.innerHTML = ''; out.hidden = true; stat.textContent = ''; });
     return box;
   });
 
-  /* where to carry on with R */
+  /* where to carry on with R (Daniel, 29 Nov 2026: "make sure that it's very clear that what do they do with learn R, or R on your computer") */
   L.add('rnext', function (spec) {
-    var box = widget(spec, 'Carry on with R', null);
-    var ul = L.h('ul', 'vw__next');
-    ul.innerHTML = '<li><a href="https://nlcsbiology.com/learn-r/ks3.html" target="_blank" rel="noopener"><b>Learn R · Variation in our class</b></a>: real R in your browser, nothing to install, with this same class of 29.</li>' +
-      '<li><a href="https://nlcsbiology.com/learn-r/ib.html" target="_blank" rel="noopener"><b>Learn R · Statistics in R</b></a> (IB): box plots, t-tests and the graphs of an IA, step by step.</li>' +
-      '<li><b>R on your own computer.</b> Install R from <a href="https://cran.r-project.org/" target="_blank" rel="noopener">cran.r-project.org</a>, then RStudio Desktop from <a href="https://posit.co/download/rstudio-desktop/" target="_blank" rel="noopener">posit.co</a>. Both are free. Open RStudio, paste the lines above into the Console and press Enter.</li>';
-    box.appendChild(ul);
+    var box = widget(spec, 'Carry on with R', 'Two ways. Start with the first.');
+    box.appendChild(L.h('div', 'vw__rways',
+      '<div class="vw__rway"><h4>1 · In your browser: Learn R</h4><p>Nothing to install. It opens in a new tab and uses this same class of 29.</p>' +
+      '<p><a class="btn" href="https://nlcsbiology.com/learn-r/ks3.html" target="_blank" rel="noopener">Start Learn R: variation in our class \u2197</a></p>' +
+      '<p>For the IB Internal Assessment: <a href="https://nlcsbiology.com/learn-r/ib.html" target="_blank" rel="noopener">Learn R: statistics in R \u2197</a> (box plots, t-tests, the graphs of an IA, step by step).</p></div>' +
+      '<div class="vw__rway"><h4>2 · On your own computer: install R</h4><ol><li>Download and install <b>R</b> from <a href="https://cran.r-project.org/" target="_blank" rel="noopener">cran.r-project.org \u2197</a> (free).</li>' +
+      '<li>Download and install <b>RStudio Desktop</b> from <a href="https://posit.co/download/rstudio-desktop/" target="_blank" rel="noopener">posit.co \u2197</a> (free).</li>' +
+      '<li>Open RStudio. Copy the code in the dark box above, paste it into the <b>Console</b> and press Enter.</li>' +
+      '<li>Save your graph with the button <b>Export</b> in RStudio, or here with <b>Save this graph</b>.</li></ol></div>'));
     return box;
   });
 })(window);

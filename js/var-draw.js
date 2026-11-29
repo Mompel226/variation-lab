@@ -95,13 +95,14 @@
   /* ---------- a DNA base sequence as two rows of tiles, the bases paired; `mark` lights one place ---------- */
   function baseTiles(c, seq, x, y, w, o) {
     o = o || {};
+    var ga = c.globalAlpha;   /* a strand drawn faded keeps its fade: the partner strand is drawn at .82 of it, then the fade comes back */
     var n = seq.length, tw = w / n, th = o.h || tw * 1.1, gap = Math.max(1.5, tw * .08);
     for (var i = 0; i < n; i++) {
       var b = seq.charAt(i), p = PAIR[b], xx = x + i * tw;
       var isNew = o.mark === i, k = isNew ? (o.k == null ? 1 : o.k) : 0;
       c.fillStyle = isNew && o.newCol ? mixHex(BASE[o.from || b], BASE[b], k) : BASE[b];
       rr(c, xx + gap / 2, y, tw - gap, th, 3); c.fill();
-      if (!o.single) { c.fillStyle = BASE[p]; c.globalAlpha = .82; rr(c, xx + gap / 2, y + th + 3, tw - gap, th, 3); c.fill(); c.globalAlpha = 1; }
+      if (!o.single) { c.fillStyle = BASE[p]; c.globalAlpha = .82 * ga; rr(c, xx + gap / 2, y + th + 3, tw - gap, th, 3); c.fill(); c.globalAlpha = ga; }
       if (tw > 15) {
         text(c, b, xx + tw / 2, y + th / 2 + .5, { size: Math.min(15, tw * .55), color: '#0B1622', weight: 700 });
         if (!o.single) text(c, p, xx + tw / 2, y + th * 1.5 + 3.5, { size: Math.min(15, tw * .55), color: '#0B1622', weight: 700 });
@@ -185,6 +186,19 @@
     c.restore();
   }
   /* ---------- a pot of soil ---------- */
+  /* a sperm cell: its head points along +x (angle ang), its tail behind; a band for each of two genes (bands = [gene 1, gene 2])
+     shows that each sperm cell carries its own combination of alleles (29 Nov 2026) */
+  function sperm(c, x, y, ang, s, bands, o) {
+    o = o || {};
+    c.save(); c.translate(x, y); c.rotate(ang || 0); c.scale(s || 1, s || 1);
+    c.strokeStyle = C.dad; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-8, 0);
+    c.bezierCurveTo(-18, 5 + (o.w || 0), -26, -5 - (o.w || 0), -36, (o.w || 0)); c.stroke();
+    c.fillStyle = C.dad; c.beginPath(); c.ellipse(0, 0, 10, 7, 0, 0, TAU); c.fill();
+    if (bands) { c.fillStyle = bands[0]; c.fillRect(-5, -5, 3.4, 10); c.fillStyle = bands[1]; c.fillRect(1.8, -5, 3.4, 10); }
+    if (o.hi) { c.strokeStyle = C.white; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 13, 9.5, 0, 0, TAU); c.stroke(); }
+    c.restore();
+  }
+
   function pot(c, x, y, w) {
     c.fillStyle = '#8A5A3C'; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w * .38, y + w * .62); c.lineTo(x - w * .38, y + w * .62); c.closePath(); c.fill();
     c.fillStyle = C.soil[0]; c.fillRect(x - w / 2, y - 3, w, 5);
@@ -193,7 +207,7 @@
   global.VarDraw = {
     TAU: TAU, lerp: lerp, clamp: clamp, ease: ease, seg: seg, mixHex: mixHex, rng: rng, C: C, BASE: BASE, PAIR: PAIR,
     rr: rr, ground: ground, frame: frame, arrow: arrow, text: text, person: person, baseTiles: baseTiles, rod: rod,
-    mouse: mouse, coccus: coccus, plant: plant, pot: pot,
+    mouse: mouse, coccus: coccus, plant: plant, pot: pot, sperm: sperm,
     CLASS: CLASS, CLASSES: CLASSES, GROUPS: GROUPS, binOf: binOf, MEAN: MEAN, ORDER: ORDER
   };
 })(window);
