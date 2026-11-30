@@ -7,7 +7,7 @@
 [![Open the lab](https://img.shields.io/badge/▶_Open_the_lab-0969DA?style=for-the-badge&logoColor=white)](https://nlcsbiology.com/variation-lab/)
 
 ![10 stations](https://img.shields.io/badge/10-stations-0C6E63)
-![90 questions](https://img.shields.io/badge/90-questions-8A5A0E)
+![104 questions](https://img.shields.io/badge/104-questions-8A5A0E)
 ![Marks itself](https://img.shields.io/badge/questions-mark_themselves-0B6A8C)
 ![No sign-up](https://img.shields.io/badge/students-no_sign--up_needed-6FA287)
 
@@ -28,7 +28,7 @@ or wrong, never the answer.
 |  |  |
 |---|---|
 | 📊 **10 stations** | what variation is · continuous or discontinuous · genes, environment or both · mutation · where variation comes from · adaptive features · natural selection · antibiotic resistance · selective breeding · plot variation in R |
-| ✍️ **90 questions** | fill the gaps · multiple choice · put in order · match up · sort into groups |
+| ✍️ **104 questions** | fill the gaps · multiple choice · put in order · match up · sort into groups |
 | 🧍 **One class of students** | the heights of 15 girls and 14 boys, drawn to scale: the same class makes the histogram, the mean and the range |
 | 🧮 **Calculations** | the mean, the range and a percentage, from the class's own numbers |
 | 🦊 **Real photographs** | an Arctic fox and a fennec fox, each adaptive feature named on the photograph |
@@ -61,8 +61,8 @@ taught step by step in [Learn R](https://nlcsbiology.com/learn-r/).
 [`assets/photos/CREDITS.md`](assets/photos/CREDITS.md). The class, the plants, the mice and the bacteria are drawn for this
 lab. The class is invented: no real student's data is used anywhere.
 
-**True at every frame.** The antibiotic never causes the mutation: the resistant bacterium was there before the course
-began. Natural selection is shown over generations, and the outcome follows the environment the student chooses.
+**True at every frame.** The mutation for resistance is random: the resistant bacterium was there before the course
+began, and the antibiotic selects it. Natural selection is shown over generations, and the outcome follows the environment the student chooses.
 
 **Real R, safely.** R runs inside the page (webR). It is downloaded only the first time a student presses Run in R, and
 the address it comes from is pinned to one exact file, so a changed file is refused. Nothing the student types leaves

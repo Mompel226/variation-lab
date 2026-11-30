@@ -411,8 +411,10 @@
         D.text(c, 'zygote', zx, ey - 36, { size: 10.5, color: C.ink, weight: 500 });
         c.globalAlpha = base;
       }
-      D.text(c, 'any one of many sperm cells can fuse with the egg', x, y + 42, { size: 10.5, color: C.ink, weight: 500 });
-      D.text(c, 'each zygote has a new combination of alleles', x, y + 56, { size: 10.5, color: C.ink, weight: 500 });
+      if (document.documentElement.getAttribute('data-lab-tab') !== 'do') {   /* on Practise these two lines would answer a question (30 Nov 2026) */
+        D.text(c, 'any one of many sperm cells can fuse with the egg', x, y + 42, { size: 10.5, color: C.ink, weight: 500 });
+        D.text(c, 'each zygote has a new combination of alleles', x, y + 56, { size: 10.5, color: C.ink, weight: 500 });
+      }
     }
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
