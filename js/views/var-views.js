@@ -10,7 +10,7 @@
    graph      Continuous or discontinuous: the class as a histogram of height, or a bar chart of blood group
    causes     Genes, environment or both: two cuttings of one plant, in bright light and in shade
    dna        Mutation: the base sequence of a gene, one base changing
-   sources    Where variation comes from: two parents' chromosomes, shuffled into gametes and a zygote
+   sources    Where variation comes from: the four sources, each a small film (js/var-sources.js)
    foxes      Adaptive features: the Arctic fox and the fennec fox, side by side
    mice       Natural selection: mice on black lava, generation after generation, and their bar chart
    infection  Antibiotic resistance: bacteria in an infected wound, while a patient takes an antibiotic
@@ -262,6 +262,7 @@
     var P = { lava: [.1], sand: [.1] };
     for (var i = 0; i < 14; i++) { P.lava.push(next(P.lava[i], 'lava')); P.sand.push(next(P.sand[i], 'sand')); }
     var r = D.rng(7), SPOT = []; for (var k = 0; k < 40; k++) SPOT.push([20 + r() * 340, 30 + r() * 260, r() * TAU, r()]);
+    D.apart(19, 40, 24, 26, 352, 316, 44, 34).forEach(function (p, i) { SPOT[i][0] = p[0]; SPOT[i][1] = p[1]; });   /* the mice stand apart */
     var scene = {
       W: W, H: H,
       tick: function (dt) { t += dt; },
@@ -270,7 +271,7 @@
           var gw = 380;
           D.ground(c, 0, 0, gw, H, (ground === 'lava' ? C.lava : C.sand)[0], (ground === 'lava' ? C.lava : C.sand)[1]);
           var p = P[ground][gen];
-          SPOT.forEach(function (q, j) { var dark = q[3] < p; D.mouse(c, q[0], q[1], 9, dark ? C.darkMouse : C.sandyMouse, { a: q[2] * .2, flip: j % 2 }); });
+          SPOT.forEach(function (q, j) { var dark = q[3] < p; D.mouse(c, q[0], q[1], 9, dark ? C.darkMouse : C.sandyMouse, { a: (q[2] - Math.PI) * .07, flip: j % 2 }); });
           /* the bar chart: sandy and dark, as a share of the population */
           var bx = gw + 40, bw = 64, by = 50, bh = 220;
           c.strokeStyle = C.dim; c.lineWidth = 1.4; c.beginPath(); c.moveTo(bx - 10, by); c.lineTo(bx - 10, by + bh); c.lineTo(W - 16, by + bh); c.stroke();
@@ -298,7 +299,7 @@
     return {
       el: V.el, start: function () { V.start(); V.press(ground); }, stop: V.stop,
       say: 'Press Next generation: owls catch the mice they can see',
-      credit: 'Mice drawn as symbols. The change each generation follows a simple model of natural selection; real populations change more slowly and less evenly.',
+      credit: 'Mouse: Gwilz, Wikimedia Commons, CC BY-SA 4.0, coloured here. The change each generation follows a simple model of natural selection; real populations change more slowly and less evenly.',
       focus: function (part) { foc = part; V.names(); V.paint(); }
     };
   });
@@ -376,71 +377,41 @@
 
   /* ======================================================================= 5. Where variation comes from */
   Views.add('sources', function (spec, ctx) {
-    var W = 600, H = 330, foc = null;
-    var PARTS = [['mut', 'mutation: new alleles', 150, 85], ['meiosis', 'meiosis: different gametes', 450, 85], ['mating', 'random mating', 150, 245], ['fert', 'random fertilisation', 450, 245]];
-    /* random fertilisation (Daniel, 29 Nov 2026: "you don't really know what you're looking at"): four sperm cells, each with
-       its own combination of alleles; any one of them fuses with the egg cell, a different one each time, so each zygote has a
-       different new combination. Bands: gene 1 and gene 2, two alleles each */
-    var t = 0, COMBO = [['#F06A5E', C.G], [C.Cb, C.G], ['#F06A5E', '#F9A8D4'], [C.Cb, '#F9A8D4']], ORD = [2, 0, 3, 1], EGG = [C.Cb, C.G];   /* gene 1: yellow or red; gene 2: green or pink */
-    function rods(c, x, y, sp) {   /* the zygote's two genes: the egg cell's allele, then the sperm cell's, beside each other */
-      [[EGG[0], sp[0]], [EGG[1], sp[1]]].forEach(function (g, i) {
-        [[0, g[0]], [1, g[1]]].forEach(function (b) { c.fillStyle = b[1]; D.rr(c, x - 14 + i * 16 + b[0] * 7, y - 11, 6, 22, 3); c.fill(); });
-      });
+    /* the film's own four scenes (js/var-sources.js), small: one moves at a time, in the film's order, and the others show how
+       they end; a part that is pressed is the one that moves (1 Dec 2026) */
+    var Q = global.VarSources, W = 600, H = 400, foc = null, t = 0, still = false, PW = 288, K = PW / Q.W, PH = Q.H * K;
+    var PARTS = [['mut', 'mutation: new alleles'], ['meiosis', 'meiosis: different gametes'], ['mating', 'random mating'], ['fert', 'random fertilisation']];
+    var END = [0, 0, 0, 0]; Q.DUR.forEach(function (d, i) { END[i] = d; });
+    var TOT = Q.DUR.reduce(function (a, d) { return a + d + 1.2; }, 0);
+    function now() {                                                   /* which one moves, and its time */
+      if (foc) { var k = PARTS.map(function (q) { return q[0]; }).indexOf(foc); return [k, Math.min(END[k], t % (END[k] + 1.6))]; }
+      var x = t % TOT, i = 0; while (i < 3 && x > END[i] + 1.2) { x -= END[i] + 1.2; i++; }
+      return [i, Math.min(END[i], x)];
     }
-    function fertPanel(c, x, y) {
-      var cyc = Math.floor(t / 5), p = (t % 5) / 5, win = ORD[((cyc % 4) + 4) % 4], k = ease(seg(p, .12, .5)), ex = x + 4, ey = y - 6, zx = x + 88;
-      /* the egg cell */
-      c.fillStyle = 'rgba(251,146,60,.22)'; c.strokeStyle = C.mum; c.lineWidth = 2; c.beginPath(); c.arc(ex, ey, 32, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = 'rgba(14,29,46,.55)'; c.beginPath(); c.arc(ex, ey, 14, 0, TAU); c.fill();
-      c.fillStyle = EGG[0]; c.fillRect(ex - 7, ey - 8, 4, 16); c.fillStyle = EGG[1]; c.fillRect(ex + 3, ey - 8, 4, 16);
-      D.text(c, 'egg cell', ex, ey - 42, { size: 10.5, color: C.ink, weight: 500 });
-      /* the sperm cells, each genetically different */
-      D.text(c, 'sperm cells', x - 88, y - 58, { size: 10.5, color: C.ink, weight: 500 });
-      for (var j = 0; j < 4; j++) {
-        var sx = x - 84, sy = y - 42 + j * 20, isWin = j === win, tx = isWin ? lerp(sx, ex - 36, k) : sx + 3 * Math.sin(t * 1.5 + j * 2), ty = isWin ? lerp(sy, ey, k) : sy + 2 * Math.sin(t * 2 + j);
-        if (!(isWin && p > .62)) D.sperm(c, tx, ty, isWin ? Math.atan2(ey - sy, ex - 36 - sx) : 0, 1, COMBO[j], { w: 3 * Math.sin(t * 9 + j), hi: isWin && k > .05 });
-      }
-      /* the zygote, with a new combination each time */
-      var za = clamp((p - .6) / .1), base = c.globalAlpha;
-      if (za > 0) {
-        c.globalAlpha = za * base;
-        c.strokeStyle = C.net; c.lineWidth = 2; c.beginPath(); c.moveTo(ex + 37, ey); c.lineTo(zx - 34, ey); c.stroke();
-        c.fillStyle = C.net; c.beginPath(); c.moveTo(zx - 28, ey); c.lineTo(zx - 36, ey - 5); c.lineTo(zx - 36, ey + 5); c.fill();
-        c.fillStyle = 'rgba(190,220,245,.10)'; c.strokeStyle = C.net; c.lineWidth = 2; c.beginPath(); c.arc(zx, ey, 25, 0, TAU); c.fill(); c.stroke();
-        rods(c, zx, ey, COMBO[win]);
-        D.text(c, 'zygote', zx, ey - 36, { size: 10.5, color: C.ink, weight: 500 });
-        c.globalAlpha = base;
-      }
-      if (document.documentElement.getAttribute('data-lab-tab') !== 'do') {   /* on Practise these two lines would answer a question (30 Nov 2026) */
-        D.text(c, 'any one of many sperm cells can fuse with the egg', x, y + 42, { size: 10.5, color: C.ink, weight: 500 });
-        D.text(c, 'each zygote has a new combination of alleles', x, y + 56, { size: 10.5, color: C.ink, weight: 500 });
-      }
-    }
+    function px(i) { return 6 + (i % 2) * (PW + 12); }
+    function py(i) { return 6 + Math.floor(i / 2) * (PH + 14); }
     var scene = {
       W: W, H: H, tick: function (dt) { t += dt; },
       draw: function (c) {
-        D.frame(c, 0, 0, W, H, 16, function () {
-          PARTS.forEach(function (q) {
-            var lit = !foc || foc === q[0], x = q[2], y = q[3];
-            c.globalAlpha = lit ? 1 : .35;
-            c.strokeStyle = lit && foc ? C.net : C.edge; c.lineWidth = lit && foc ? 2 : 1.2; D.rr(c, x - 135, y - 68, 270, 136, 12); c.stroke();
-            if (q[0] === 'mut') D.baseTiles(c, 'GCTTCAGGA', x - 100, y - 30, 200, { h: 22, mark: 4 });
-            if (q[0] === 'meiosis') { c.strokeStyle = C.edge; c.lineWidth = 1.2; c.beginPath(); c.arc(x - 70, y, 34, 0, TAU); c.stroke();
-              D.rod(c, x - 80, y, 40, 7, C.mum); D.rod(c, x - 64, y, 40, 7, C.dad);
-              [[x + 30, y - 28, C.mum], [x + 80, y - 28, C.dad], [x + 30, y + 28, C.dad], [x + 80, y + 28, C.mum]].forEach(function (g) { c.beginPath(); c.arc(g[0], g[1], 18, 0, TAU); c.stroke(); D.rod(c, g[0], g[1], 22, 6, g[2]); }); }
-            if (q[0] === 'mating') { D.mouse(c, x - 60, y + 10, 16, C.sandyMouse); D.mouse(c, x + 60, y + 10, 16, C.darkMouse, { flip: 1 });
-              c.strokeStyle = C.net; c.setLineDash([5, 5]); c.lineWidth = 2; c.beginPath(); c.moveTo(x - 30, y - 10); c.lineTo(x + 30, y - 10); c.stroke(); c.setLineDash([]); }
-            if (q[0] === 'fert') fertPanel(c, x, y);
-            c.globalAlpha = 1;
-          });
+        var m = now();
+        c.save(); D.rr(c, 0, 0, W, H, 16); c.clip(); D.ground(c, 0, 0, W, H, C.screen1, C.screen0);
+        PARTS.forEach(function (q, i) {
+          var on = !still && m[0] === i, lit = still || on;
+          c.save(); c.translate(px(i), py(i)); D.rr(c, 0, 0, PW, PH, 10); c.clip();
+          c.globalAlpha = lit ? 1 : .6;
+          c.save(); c.scale(K, K); Q.draw(c, i, on ? m[1] : END[i], on ? t : END[i]); c.restore();
+          c.restore();
+          c.strokeStyle = on ? C.net : C.edge; c.lineWidth = on ? 2 : 1.2; D.rr(c, px(i), py(i), PW, PH, 10); c.stroke();
         });
+        c.restore();
       },
-      labels: function () { return PARTS.map(function (q) { return { id: q[0], text: q[1], x: q[2], y: q[3] + (q[3] < 150 ? -68 : 68), side: q[3] < 150 ? 'T' : 'B' }; }); }
+      labels: function () { return PARTS.map(function (q, i) { return { id: q[0], text: q[1], x: px(i) + PW / 2, y: i < 2 ? py(i) : py(i) + PH, side: i < 2 ? 'T' : 'B' }; }); }
     };
-    var V = MV({ scene: scene, aria: 'Four panels: a gene with one base changed (mutation), a cell making genetically different gametes (meiosis), two mice that may mate (random mating), and four genetically different sperm cells, one of which fuses with one egg cell to make a zygote with a new combination of alleles; a different sperm cell each time (random fertilisation).' });
-    return { el: V.el, start: function () { if (V.isStill()) t = 4.2; V.start(); }, stop: V.stop,
+    var V = MV({ scene: scene, aria: 'Four panels, one moving at a time. Mutation: one base of a gene is copied wrongly, so there is a new allele. Meiosis: two ways to arrange the pairs of chromosomes give four kinds of gamete. Random mating: chance chooses pairs of mice, and each pair has different offspring. Random fertilisation: one of many different sperm cells fuses with the egg cell, a different one each time.' });
+    return { el: V.el, start: function () { still = V.isStill(); V.start(); }, stop: V.stop,
       say: 'Four sources of genetic variation in a population',
-      focus: function (part) { foc = PARTS.some(function (q) { return q[0] === part; }) ? part : null; V.names(); V.paint(); } };
+      credit: 'Mouse: Gwilz, Wikimedia Commons, CC BY-SA 4.0, coloured here. Only two pairs of chromosomes and a few cells are drawn; where the DNA is copied again, only the copy with the new allele. A sperm cell is really much smaller beside the egg cell. The sandy and dark fur are those of rock pocket mice; the real allele for dark fur has more than one changed base.',
+      focus: function (part) { var f = PARTS.some(function (q) { return q[0] === part; }) ? part : null; if (f !== foc) { foc = f; t = 0; } V.names(); V.paint(); } };
   });
 
   /* ======================================================================= 9. Selective breeding */

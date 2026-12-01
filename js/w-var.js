@@ -262,90 +262,34 @@
     }
   }));
 
-  /* ==================================================================================== 5. Why every child is different */
-  L.add('sourcesfilm', Film({
-    title: 'Why every child is different',
-    aria: 'A mother and a father each have two pairs of chromosomes, each chromosome carrying an allele. A mutation forms a new allele in the father. Meiosis gives each gamete one chromosome from each pair, in different combinations. In the population any two may mate, and any one of many sperm cells may fertilise the egg cell, so the zygote has a new combination of alleles.',
-    key: [['mum', 'chromosome from the mother', [0, 1, 3]], ['dad', 'chromosome from the father', [0, 1, 3]], ['newbase', 'a new allele', [0, 1, 3]], ['sandy', 'mouse with sandy fur', [2]], ['darkm', 'mouse with dark fur', [2]]],
-    M: [0, 5, 11, 16, 22],
+  /* ==================================================================================== 5. Why offspring are different
+     drawn in js/var-sources.js (Daniel, 1 Dec 2026), which the station's picture uses too */
+  var V4 = global.VarSources;
+  if (V4) L.add('sourcesfilm', Film({
+    title: 'Why offspring are different',
+    aria: 'Four steps. Mutation: in a cell that makes sperm cells, the DNA of a gene is copied, and one base is copied wrongly; copied again, the base pair is changed from G with C to T with A, so one cell has a new allele. Meiosis: the two pairs of chromosomes of a cell can be arranged in two ways; one chromosome of each pair goes to each side, then the two copies of each chromosome separate, so the two ways give four different kinds of gamete. Random mating: in a population of eight mice chance chooses three pairs, and each pair has different offspring. Random fertilisation: the same egg cell is shown three times; each time a different sperm cell fuses with it, so the three zygotes have different combinations of alleles.',
+    key: [['bases', 'bases: A pairs with T, G pairs with C', [0], 'ATGC'], ['dad2', 'the father’s chromosomes', [0, 1, 3]], ['mum', 'the mother’s chromosomes', [3]],
+          ['alS', 'old allele: sandy fur', [0, 1, 3]], ['alD', 'new allele: dark fur (dominant)', [0, 1, 3]], ['al2', 'two alleles of another gene', [1, 3]],
+          ['chipS', 'old allele: sandy fur', [2]], ['chipD', 'new allele: dark fur (dominant)', [2]], ['fem', 'female', [2]], ['mal', 'male', [2]]],
+    M: V4.AT,
     steps: [
-      { t: 0, h: 'Mutation', p: [['ig', 'Mutation.', 'card']] },
-      { t: 5, h: 'Meiosis', p: [['ig', 'Meiosis.', 'card'],
+      { t: V4.AT[0], h: 'Mutation', p: [['ig', 'Mutation.', 'card'],
+                                 ['ig', 'Here one base is **copied wrongly**. A **gene mutation** is a **random change** in the **base sequence of DNA**.']] },
+      { t: V4.AT[1], h: 'Meiosis', p: [['ig', 'Meiosis.', 'card'],
+                                 ['ig', 'Only two pairs of chromosomes are drawn. The pairs can be arranged in **two ways**, so the alleles separate into **four** different combinations. (Faint cells show the stage before.)'],
                                  /* IB D2.1.11: random orientation of bivalents and crossing over */
-                                 ['ib', 'IB Biology: the pairs line up in a **random orientation** in meiosis, and **crossing over** swaps parts of the two chromosomes of a pair.']] },
-      { t: 11, h: 'Random mating', p: [['ig', 'Random mating.', 'card']] },
-      { t: 16, h: 'Random fertilisation', p: [['ig', 'Random fertilisation.', 'card']] }
+                                 ['ib', 'IB Biology: in meiosis each pair (a **bivalent**) has a **random orientation**, and **crossing over** exchanges parts of the two chromosomes of a pair.']] },
+      { t: V4.AT[2], h: 'Random mating', p: [['ig', 'Random mating.', 'card'],
+                                 ['ig', 'Here three pairs form **by chance**. Different pairs can have offspring with **different combinations** of alleles. The two squares are a mouse’s two alleles of the fur gene.']] },
+      { t: V4.AT[3], h: 'Random fertilisation', p: [['ig', 'Random fertilisation.', 'card'],
+                                 ['ig', 'An egg cell is fertilised **once**. Here are three **possible** zygotes of one egg cell: each time a different sperm cell fuses with it.']] }
     ],
     make: function () {
-      var W = 600, H = 360;
-      /* a parent's nucleus: two pairs (a long pair, a short pair); each chromosome one rod with an allele band */
-      function nucleus(c, x, y, col, o) {
-        o = o || {};
-        c.fillStyle = 'rgba(190,220,245,.07)'; c.strokeStyle = C.edge; c.lineWidth = 1.4;
-        c.beginPath(); c.arc(x, y, 52, 0, TAU); c.fill(); c.stroke();
-        D.rod(c, x - 22, y - 4, 64, 9, col[0], .3, o.mutA ? C.white : C.Cb);
-        D.rod(c, x - 8, y - 4, 64, 9, col[1], .3, C.Cb);
-        D.rod(c, x + 12, y + 2, 38, 9, col[0], .6, C.G);
-        D.rod(c, x + 26, y + 2, 38, 9, col[1], .6, C.G);
-      }
-      var MUM = [C.mum, '#C2410C'], DAD = [C.dad, '#0E7490'];
-      var SPB = [['#F06A5E', C.G], [C.Cb, C.G], ['#F06A5E', '#F9A8D4'], [C.Cb, '#F9A8D4']];   /* sperm cells' alleles: gene 1 (yellow or red), gene 2 (green or pink) */
-      function gamete(c, x, y, a, b, mut) {
-        c.fillStyle = 'rgba(190,220,245,.08)'; c.strokeStyle = C.edge; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, 24, 0, TAU); c.fill(); c.stroke();
-        D.rod(c, x - 7, y, 30, 7, a, .3, mut ? C.white : C.Cb); D.rod(c, x + 8, y + 3, 18, 7, b, .6, C.G);
-      }
-      function draw(c, t) {
-        D.frame(c, 0, 0, W, H, 16, function () {
-          var mut = t > 2.2;
-          if (t < 11) {
-            nucleus(c, 150, 100, MUM); nucleus(c, 450, 100, DAD, { mutA: mut });
-            if (t < 5 && mut) { c.strokeStyle = C.white; c.lineWidth = 2; c.beginPath(); c.arc(428, 85, 13, 0, TAU); c.stroke(); }
-            var g = seg(t, 5.5, 8);
-            if (g > 0) {
-              c.globalAlpha = g;
-              /* four gametes from each parent, each with one of each pair, in different combinations */
-              [[MUM[0], MUM[0]], [MUM[0], MUM[1]], [MUM[1], MUM[0]], [MUM[1], MUM[1]]].forEach(function (q, i) { gamete(c, 60 + i * 62, 250, q[0], q[1]); });
-              [[DAD[0], DAD[0]], [DAD[0], DAD[1]], [DAD[1], DAD[0]], [DAD[1], DAD[1]]].forEach(function (q, i) { gamete(c, 360 + i * 62, 250, q[0], q[1], q[0] === DAD[0]); });
-              c.globalAlpha = 1;
-            }
-          } else if (t < 16) {
-            /* a population: any two may mate */
-            /* a population of rock pocket mice, the station's own animal: any two may mate, so the pairs change */
-            var r = D.rng(3), P = [];
-            for (var i = 0; i < 14; i++) P.push([70 + (i % 7) * 76, 120 + Math.floor(i / 7) * 130 + (i % 2) * 20, r() < .5]);
-            P.forEach(function (q) { D.mouse(c, q[0], q[1], 14, q[2] ? C.darkMouse : C.sandyMouse); if (q[2]) { c.strokeStyle = 'rgba(220,205,190,.5)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(q[0] + 3, q[1], 19, 11, 0, 0, TAU); c.stroke(); } });
-            var PAIRS = [[0, 9], [3, 12], [5, 8], [1, 11], [6, 10]];
-            var pr = Math.min(PAIRS.length - 1, Math.floor((t - 11) / 1.0)), A = P[PAIRS[pr][0]], B = P[PAIRS[pr][1]];
-            c.strokeStyle = C.net; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(A[0], A[1] - 16); c.lineTo(B[0], B[1] - 16); c.stroke(); c.setLineDash([]);
-          } else {
-            /* many sperm cells, one egg cell: any one may fertilise it */
-            var ex = 420, ey = 180;
-            c.fillStyle = 'rgba(251,146,60,.25)'; c.strokeStyle = C.mum; c.lineWidth = 2; c.beginPath(); c.arc(ex, ey, 70, 0, TAU); c.fill(); c.stroke();
-            var k = ease(seg(t, 17, 20)), win = 4;
-            for (var j = 0; j < 9; j++) {
-              var sx = 60 + (j % 3) * 50, sy = 90 + Math.floor(j / 3) * 90, tx = j === win ? lerp(sx, ex - 66, k) : sx + 20 * k, ty = j === win ? lerp(sy, ey, k) : sy;
-              /* each sperm cell carries its own combination of alleles (two bands: gene 1, gene 2); the one that fuses gives its
-                 bands to the zygote (29 Nov 2026) */
-              if (!(j === win && k >= 1)) D.sperm(c, tx, ty, j === win ? Math.atan2(ey - sy, ex - sx) * (1 - k) : 0, 1.15, SPB[j % 4], { w: Math.sin(t * 8 + j) * 4, hi: j === win && k > 0 });
-            }
-            if (k >= 1) {
-              /* the zygote: one of each pair from each parent: the egg cell's chromosomes and the winning sperm cell's */
-              D.rod(c, ex - 22, ey - 4, 56, 9, MUM[0], .3, C.Cb); D.rod(c, ex - 8, ey - 4, 56, 9, DAD[0], .3, SPB[win % 4][0]);
-              D.rod(c, ex + 12, ey + 4, 34, 9, MUM[1], .6, C.G); D.rod(c, ex + 26, ey + 4, 34, 9, DAD[1], .6, SPB[win % 4][1]);
-            }
-          }
-        });
-      }
-      function labels(t) {
-        var it = [];
-        if (t < 11) { it.push({ id: 'm', text: 'mother', x: 150, y: 48, side: 'T' }, { id: 'f', text: 'father', x: 450, y: 48, side: 'T' }); }
-        if (t >= 2.2 && t < 5) it.push({ id: 'n', text: 'a mutation: a new allele', x: 428, y: 140, side: 'B' });
-        if (t >= 5.5 && t < 11) it.push({ id: 'g', text: 'gametes: one of each pair, in different combinations', x: 300, y: 274, side: 'B' });
-        if (t >= 11 && t < 16) it.push({ id: 'p', text: 'a population: any two may mate', x: 300, y: 40, side: 'T' });
-        if (t >= 16) { it.push({ id: 's', text: 'many sperm cells', x: 110, y: 270, side: 'B' }); it.push({ id: 'z', text: t > 20 ? 'the zygote: a new combination of alleles' : 'one egg cell', x: 420, y: 110, side: 'T' }); }
-        return it;
-      }
-      return scene(W, H, draw, labels);
+      var amb = 0;
+      function draw(c, t) { D.frame(c, 0, 0, V4.W, V4.H, 16, function () { var k = V4.step(t); V4.draw(c, k, t - V4.AT[k], t + amb); }); }
+      var s = scene(V4.W, V4.H, draw, function (t) { var k = V4.step(t); return V4.names(k, t - V4.AT[k]); });
+      s.idle = function (dt) { amb += dt; };        /* tails, breathing and floating bases never stop while a step waits */
+      return s;
     }
   }));
 
@@ -354,7 +298,9 @@
      on lava with chance .5 and a dark mouse with chance .15; then the survivors breed. One gene, dark dominant is not
      modelled: the share of dark fur follows the share of the allele, which is all the syllabus asks. */
   var NS = [ /* 32 places on the lava for mice, fixed, so a picture is the same every time */ ];
-  (function () { var r = D.rng(11); for (var i = 0; i < 32; i++) NS.push([34 + r() * 310, 44 + r() * 270, r() * TAU, r()]); })();
+  (function () { var r = D.rng(11); for (var i = 0; i < 32; i++) NS.push([34 + r() * 310, 44 + r() * 270, r() * TAU, r()]);
+    /* the mice stand apart (1 Dec 2026): the places only, so who is dark and who is caught stay the model's */
+    D.apart(17, 32, 30, 34, 348, 316, 50, 40).forEach(function (p, i) { NS[i][0] = p[0]; NS[i][1] = p[1]; }); })();
   L.add('selectionfilm', Film({
     title: 'Natural selection, step by step',
     aria: 'Rock pocket mice on black lava rock: most have sandy fur, a few dark. Many offspring are born. Owls catch more of the sandy mice, which they can see on the dark rock. The better adapted dark mice survive and reproduce, so in the next generation a larger share of the mice is dark, as the bar chart shows.',
@@ -395,9 +341,8 @@
             var eaten = !gen2 && t >= 10 && ((dark ? q[3] * 7 % 1 < .15 : q[3] * 7 % 1 < .55) && owl > q[0] / GW);
             if (eaten) return;
             var s = kid && !gen2 ? 8.5 : 12;
-            /* a dark mouse is hard to see on the lava, as an owl finds it: a faint pale outline lets the reader find it */
-            if (dark) { c.strokeStyle = 'rgba(220,205,190,.55)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(q[0] + s * .2, q[1], s * 1.35, s * .82, 0, 0, TAU); c.stroke(); }
-            D.mouse(c, q[0], q[1], s, dark ? C.darkMouse : C.sandyMouse, { a: q[2] * .25, flip: i % 2 });
+            /* a dark mouse is hard to see on the lava, as an owl finds it: its faint pale outline (D.mouse) lets the reader find it */
+            D.mouse(c, q[0], q[1], s, dark ? C.darkMouse : C.sandyMouse, { a: (q[2] - Math.PI) * .07, flip: i % 2 });
             /* step 4: the survivors reproduce: two young beside each survivor */
             if (!gen2 && t >= 16 && adult) {
               var y2 = seg(t, 16.5, 19);

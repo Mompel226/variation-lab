@@ -163,6 +163,8 @@
   /* the key of an animation is DRAWN: a small sample of each part, in its picture's own classes, beside its name (Daniel,
      5 Nov 2026: "Why don't you show them instead of writing about them?"). A note { key: [[kind, name, steps, letters], …] }
      is one: `steps` the steps (from 0) whose picture shows that part, none for every step; kind 'bases' takes its letters */
+  /* the mouse of the pictures (js/var-mouse.js), small, for the keys */
+  function mouseKey(fill, edge) { var m = global.VarMouse; return m ? '<g transform="translate(14 7) scale(-.033 .033) translate(-500 -352)"><path d="' + m.fill + '" fill="' + fill + '" stroke="' + edge + '" stroke-width="20" stroke-linejoin="round"/></g>' : ''; }
   var SW = {
     mum: '<path class="ak__rod ak--mum" d="M5 7H23"/>',
     dad: '<path class="ak__rod ak--dad" d="M5 7H23"/>',
@@ -218,14 +220,23 @@
     boy: '<g fill="#8FC2F0"><circle cx="14" cy="3.2" r="2.2"/><rect x="11" y="5.8" width="6" height="7.4" rx="2"/></g>',
     cont: '<g fill="#E9B66D" stroke="#0E1D2E" stroke-width=".7"><rect x="4" y="7" width="6" height="7"/><rect x="10" y="2" width="6" height="12"/><rect x="16" y="5" width="6" height="9"/></g>',
     disc: '<g fill="#5FD0BE"><rect x="3" y="6" width="5" height="8"/><rect x="11" y="2" width="5" height="12"/><rect x="19" y="8" width="5" height="6"/></g>',
-    sandy: '<ellipse fill="#E2C08E" cx="13" cy="8" rx="8" ry="4.6"/><circle fill="#E2C08E" cx="21" cy="6.6" r="3.4"/>',
-    darkm: '<ellipse fill="#3A3430" stroke="#8C7F76" stroke-width=".8" cx="13" cy="8" rx="8" ry="4.6"/><circle fill="#3A3430" stroke="#8C7F76" stroke-width=".8" cx="21" cy="6.6" r="3.4"/>',
+    sandy: mouseKey('#E0BD8A', '#54391B'),
+    darkm: mouseKey('#3F3631', '#CEC0B5'),
     owl: '<path fill="#C9B79C" d="M8 13c0-6 2.5-10 6-10s6 4 6 10z"/><circle fill="#2B2622" cx="12" cy="7" r="1.4"/><circle fill="#2B2622" cx="16" cy="7" r="1.4"/>',
     seed: '<ellipse fill="#C8A26A" cx="14" cy="7" rx="4" ry="2.6"/>',
     bact: '<circle fill="#9AD87A" cx="11" cy="7" r="4.4"/><circle fill="#9AD87A" cx="18" cy="7" r="4.4"/>',
     res: '<circle fill="#F6C445" cx="11" cy="7" r="4.4"/><circle fill="#F6C445" cx="18" cy="7" r="4.4"/>',
     dead: '<circle fill="#6B7480" fill-opacity=".6" cx="14" cy="7" r="4.4"/>',
     drug: '<rect fill="rgba(150,120,255,.45)" x="2" y="2" width="24" height="10" rx="3"/>',
+    /* the fur gene's two alleles and another gene's, as bands on a piece of chromosome (js/var-sources.js colours) */
+    alS: '<rect fill="#38BDF8" x="1" y="3" width="26" height="8" rx="4"/><rect fill="#FBEBCB" stroke="#06101C" stroke-width="1" x="10.5" y="3" width="7" height="8"/>',
+    alD: '<rect fill="#38BDF8" x="1" y="3" width="26" height="8" rx="4"/><rect fill="#120E0C" stroke="#FFFFFF" stroke-width="1.2" x="10.5" y="3" width="7" height="8"/>',
+    al2: '<rect fill="#38BDF8" x="1" y="3" width="26" height="8" rx="4"/><rect fill="#FBCFE8" stroke="#06101C" stroke-width="1" x="6" y="3" width="6.5" height="8"/><rect fill="#A21A55" stroke="#06101C" stroke-width="1" x="15.5" y="3" width="6.5" height="8"/>',
+    dad2: '<rect fill="#38BDF8" x="1" y="1.2" width="26" height="5" rx="2.5"/><rect fill="#0E7490" x="1" y="7.8" width="26" height="5" rx="2.5"/>',
+    chipS: '<rect fill="#FBEBCB" stroke="#06101C" x="9" y="2" width="10" height="10" rx="2"/>',
+    chipD: '<rect fill="#120E0C" stroke="#FFFFFF" stroke-width="1.2" x="9" y="2" width="10" height="10" rx="2"/>',
+    fem: '<path fill="none" stroke="#FFD7B0" stroke-width="1.6" stroke-linecap="round" d="M14 8.2v5M11.6 10.8h4.8M17.4 4.6a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0z"/>',
+    mal: '<path fill="none" stroke="#BDE6FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M15 6.6l4.4-4.4M16 2h3.6v3.6M15.8 8.9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"/>',
     newbase: '<rect fill="#FFFFFF" x="9" y="1.5" width="10" height="11" rx="2"/><rect fill="none" stroke="#FFFFFF" stroke-width="1.4" x="7" y=".5" width="14" height="13" rx="3"/>',
     ray: '<path fill="none" stroke="#C8B4FF" stroke-width="1.8" d="M2 10c3-6 5 4 8-2s5 4 8-2 5 4 8-2"/>',
     sun: '<circle fill="#FFE08A" cx="14" cy="7" r="5"/>',

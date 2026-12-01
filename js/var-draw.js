@@ -31,6 +31,16 @@
     return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return (s >>> 0) / 4294967296; };
   }
 
+  /* n places inside a box, none nearer to another than dx across or dy down (an ellipse), the same every time */
+  function apart(seed, n, x0, y0, x1, y1, dx, dy) {
+    var r = rng(seed), P = [], tries = 0, f = 1;
+    while (P.length < n) {
+      var x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), ok = P.every(function (p) { var a = (p[0] - x) / dx, b = (p[1] - y) / dy; return a * a + b * b >= f * f; });
+      if (ok) P.push([x, y]); else if (++tries % 400 === 0) f *= .97;
+    }
+    return P;
+  }
+
   var C = {
     screen0: '#0E1D2E', screen1: '#142A40', edge: 'rgba(176,212,240,.28)', grid: 'rgba(190,220,245,.16)', ink: '#E8F1F8', dim: '#9FB4C8',
     cont: '#E9B66D', contHi: '#FFD9A0', disc: '#5FD0BE', discHi: '#B5F2E7',
@@ -121,17 +131,27 @@
     c.restore();
   }
 
-  /* ---------- a rock pocket mouse, seen from above and the side: a body, a head and a tail (a chart's symbol) ---------- */
+  /* ---------- a mouse, from the side: Gwilz's drawing (js/var-mouse.js, CC BY-SA 4.0), coloured as sandy or dark fur. s is about
+     half its body's length. A dark mouse has a pale outline, so it is seen on a dark ground. It faces right (flip: left) ---------- */
+  var MP = null;
+  function mousePaths() {
+    if (!MP) { var m = global.VarMouse; MP = { fill: new Path2D(m.fill), eye: new Path2D(m.eye), outline: m.outline.map(function (d) { return new Path2D(d); }), ear: m.ear.map(function (d) { return new Path2D(d); }), whiskers: m.whiskers.map(function (d) { return new Path2D(d); }) }; }
+    return MP;
+  }
   function mouse(c, x, y, s, col, o) {
     o = o || {};
-    c.save(); c.translate(x, y); if (o.flip) c.scale(-1, 1); c.rotate(o.a || 0); c.globalAlpha *= o.alpha == null ? 1 : o.alpha;
-    c.fillStyle = col;
-    c.beginPath(); c.ellipse(0, 0, s, s * .58, 0, 0, TAU); c.fill();                          /* body */
-    c.beginPath(); c.ellipse(s * .92, -s * .12, s * .46, s * .36, -.2, 0, TAU); c.fill();      /* head */
-    c.beginPath(); c.arc(s * .78, -s * .5, s * .2, 0, TAU); c.fill();                          /* ear */
-    c.strokeStyle = col; c.lineWidth = Math.max(1.2, s * .12); c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-s * .9, s * .1); c.quadraticCurveTo(-s * 1.7, s * .1, -s * 2.1, -s * .5); c.stroke();   /* tail */
-    c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(s * 1.16, -s * .2, Math.max(1, s * .07), 0, TAU); c.fill(); /* eye */
+    if (!(s > .5)) return;
+    var P = mousePaths(), k = s / 200, dk = col === C.darkMouse, lw = Math.max(3, .85 / k);
+    c.save(); c.translate(x, y); c.rotate(o.a || 0); if (!o.flip) c.scale(-1, 1); c.globalAlpha *= o.alpha == null ? 1 : o.alpha;
+    c.scale(k, k * (1 + .014 * (o.breath || 0))); c.translate(-455, -300);
+    var g = c.createLinearGradient(0, 150, 0, 440);
+    (dk ? [[0, '#2B2522'], [.55, '#473D37'], [1, '#75685F']] : [[0, '#BE9159'], [.5, '#E0BD8A'], [1, '#F8EBD3']]).forEach(function (q) { g.addColorStop(q[0], q[1]); });
+    c.fillStyle = g; c.fill(P.fill);
+    c.strokeStyle = dk ? 'rgba(206,192,181,.9)' : '#54391B'; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
+    P.outline.forEach(function (q) { c.stroke(q); });
+    c.fillStyle = dk ? '#050505' : '#1A110A'; c.fill(P.eye); if (dk) { c.lineWidth = lw * .6; c.stroke(P.eye); }
+    if (s >= 12) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(277, 294, 4.4, 0, TAU); c.fill(); }
+    if (s >= 15) { c.lineWidth = Math.max(1.4, .5 / k); P.ear.forEach(function (q) { c.stroke(q); }); c.globalAlpha *= .6; P.whiskers.forEach(function (q) { c.stroke(q); }); }
     c.restore();
   }
 
@@ -186,16 +206,28 @@
     c.restore();
   }
   /* ---------- a pot of soil ---------- */
-  /* a sperm cell: its head points along +x (angle ang), its tail behind; a band for each of two genes (bands = [gene 1, gene 2])
-     shows that each sperm cell carries its own combination of alleles (29 Nov 2026) */
+  /* a sperm cell: its head points along +x (angle ang); the wave of its tail grows towards the end (o.t: its own time); a band for
+     each of two genes (bands = [gene 1, gene 2]) shows that each sperm cell carries its own combination of alleles (29 Nov 2026) */
   function sperm(c, x, y, ang, s, bands, o) {
     o = o || {};
-    c.save(); c.translate(x, y); c.rotate(ang || 0); c.scale(s || 1, s || 1);
-    c.strokeStyle = C.dad; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-8, 0);
-    c.bezierCurveTo(-18, 5 + (o.w || 0), -26, -5 - (o.w || 0), -36, (o.w || 0)); c.stroke();
-    c.fillStyle = C.dad; c.beginPath(); c.ellipse(0, 0, 10, 7, 0, 0, TAU); c.fill();
-    if (bands) { c.fillStyle = bands[0]; c.fillRect(-5, -5, 3.4, 10); c.fillStyle = bands[1]; c.fillRect(1.8, -5, 3.4, 10); }
-    if (o.hi) { c.strokeStyle = C.white; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 13, 9.5, 0, 0, TAU); c.stroke(); }
+    var t = o.t || 0, len = 46 * (o.tail == null ? 1 : o.tail), i;
+    c.save(); c.translate(x, y); c.rotate(ang || 0); c.scale(s || 1, s || 1); c.globalAlpha *= o.alpha == null ? 1 : o.alpha;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    if (len > 2) {
+      c.strokeStyle = C.dad; c.lineWidth = 1.7; c.beginPath();
+      for (i = 0; i <= 22; i++) { var q = i / 22, px = -10 - q * len, py = Math.sin(t * 9 - q * 7.5) * (1 + 6.5 * q) * q; c[i ? 'lineTo' : 'moveTo'](px, py); }
+      c.stroke();
+      c.lineWidth = 3.6; c.beginPath(); c.moveTo(-9, 0); c.lineTo(-16, Math.sin(t * 9 - 1) * .5); c.stroke();      /* the midpiece */
+    }
+    function head() { c.beginPath(); c.moveTo(12.5, 0); c.bezierCurveTo(10, -7.6, -1, -8.4, -7.5, -6); c.bezierCurveTo(-11.5, -4, -11.5, 4, -7.5, 6); c.bezierCurveTo(-1, 8.4, 10, 7.6, 12.5, 0); c.closePath(); }
+    var g = c.createLinearGradient(0, -8, 0, 8); g.addColorStop(0, '#8FDCFB'); g.addColorStop(.5, C.dad); g.addColorStop(1, '#0B83B8');
+    c.fillStyle = g; head(); c.fill(); c.strokeStyle = 'rgba(6,20,34,.7)'; c.lineWidth = 1; c.stroke();
+    if (bands) {
+      c.save(); head(); c.clip();
+      [[-6.2, bands[0]], [1.4, bands[1]]].forEach(function (b) { c.fillStyle = 'rgba(6,14,24,.85)'; c.fillRect(b[0] - .8, -9, 6, 18); c.fillStyle = b[1]; c.fillRect(b[0], -9, 4.4, 18); });
+      c.restore();
+    }
+    if (o.hi) { c.strokeStyle = C.white; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 16, 11.5, 0, 0, TAU); c.stroke(); }
     c.restore();
   }
 
@@ -205,7 +237,7 @@
   }
 
   global.VarDraw = {
-    TAU: TAU, lerp: lerp, clamp: clamp, ease: ease, seg: seg, mixHex: mixHex, rng: rng, C: C, BASE: BASE, PAIR: PAIR,
+    TAU: TAU, lerp: lerp, clamp: clamp, ease: ease, seg: seg, mixHex: mixHex, rng: rng, apart: apart, C: C, BASE: BASE, PAIR: PAIR,
     rr: rr, ground: ground, frame: frame, arrow: arrow, text: text, person: person, baseTiles: baseTiles, rod: rod,
     mouse: mouse, coccus: coccus, plant: plant, pot: pot, sperm: sperm,
     CLASS: CLASS, CLASSES: CLASSES, GROUPS: GROUPS, binOf: binOf, MEAN: MEAN, ORDER: ORDER
