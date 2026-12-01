@@ -658,6 +658,7 @@
   ];
   L.add('rconsole', function (spec) {
     var box = widget(spec, 'Your first plots in R', 'This is real R, running in this page. You type the code.');
+    box.classList.add('widget--r');
     box.appendChild(L.h('p', 'vw__rnote', '<span class="vw__rarr">◀ </span><b>The code in the dark box draws the graph in the picture.</b> Type a change in the box, press <b>▶ Run in R</b>, and the picture changes.'));
     var now = 0, of = 0, done = {}, root = document.documentElement;
     var chips = L.h('div', 'vw__rchips'), task = L.h('div', 'vw__rtask');

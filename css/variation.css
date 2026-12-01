@@ -408,9 +408,18 @@ p,li,dd,figcaption{text-wrap:pretty}
    better so that you have a bit more screen." On a laptop the picture's column is as wide as a picture of the usual shape
    (about 1.4 wide to 1 high) can stand in the window's height, and the words keep at least 600 px. The column holds the
    picture, its buttons, a small key and its counters; the caption is one line, and what the picture leaves out or draws
-   to scale (or who took its photographs) is one press away, under the i beside it (js/plate.js caption). */
+   to scale (or who took its photographs) is one press away, under the i beside it (js/plate.js caption).
+   No empty band beside the scroll bar (1 Dec 2026; a student: "a big gray empty space next to the scrolling bar on the
+   right"): the words stopped at 820 px in the middle of their column, so a wide, short or zoomed-out window left a band on
+   each side of them (332 px at 2560 x 900). Now they grow to --words, and a window with more room than that gives it to
+   the picture's column (16 px: a classic scroll bar).
+   Station 10 (the same day, Daniel: "the space is not well optimized"): pupils type there, so the words' column is the
+   wider one and the code box has two frames fewer. */
 @media (min-width:1001px){
-  .stage{--colw:clamp(42vw, calc((100dvh - 262px) * 1.4 + 24px), calc(100vw - 600px));grid-template-columns:minmax(360px,var(--colw)) minmax(0,1fr)}
+  .stage{--words:960px;--fit:calc((100dvh - 262px) * 1.4 + 24px);--colw:max(clamp(42vw, var(--fit), calc(100vw - 600px)), calc(100vw - var(--words) - 16px));grid-template-columns:minmax(360px,var(--colw)) minmax(0,1fr)}
+  .stage:has(.platecol[data-kind="rplot"]){--words:1060px;--fit:min(calc((100dvh - 262px) * 1.4 + 24px), 44vw)}
+  .panel__inner{max-width:var(--words)}
+  .cellv__bar{justify-content:center}   /* a photograph's buttons over the photograph, as on every other station */
   /* the tool row takes no line while it holds no button (its fold is a phone's) */
   .platecol__tools:not(:has(> .tool:not([hidden]):not(.fold))){display:none}
   .sim{padding:8px 12px 10px}
@@ -484,6 +493,9 @@ p,li,dd,figcaption{text-wrap:pretty}
 .vw__rtext{font:13px/1.5 'IBM Plex Mono',ui-monospace,monospace;margin:0 0 8px;white-space:pre-wrap;color:var(--ink)}
 .vw__rtext .is-err{color:var(--bad)}
 .vw__rimg{display:block;width:100%;height:auto;background:#FFFFFF;border-radius:6px}
+/* station 10: the code box stands in its card, without a frame of its own (1 Dec 2026) */
+.xcard__b:has(> .widget--r){padding:10px}
+.exam-list li.xcard .widget--r{margin:4px 0 0;padding:0;border:0;box-shadow:none;background:transparent}
 /* station 10 (29 Nov 2026): the note that says which picture the code draws, the steps the pupil types, the two ways to carry on */
 .vw__rnote{margin:0 0 10px;padding:10px 13px;border:1px solid var(--edge);border-left:4px solid var(--accent);border-radius:8px;background:var(--accent-tint);color:var(--ink);font-size:14.5px;line-height:1.45}
 .vw__rchips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px;scroll-margin-top:64px}
