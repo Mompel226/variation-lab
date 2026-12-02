@@ -9,4 +9,6 @@
 
 | File | What it shows | Source | Licence | Changed |
 |---|---|---|---|---|
+| `assets/art/owl-perched.webp`, `owl-key.webp` | a great horned owl on a branch, and its face (station 7's film) | Enolynn, 2014, openclipart 190928, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hibou_Grand-duc_-_Eagle_Owl.svg) | CC0 (public domain) | made smaller; the face cut out (`variation-lab-source/owl/make-owl.mjs`) |
+| `assets/art/owl-flight.webp` | the owl swooping, its talons forward (station 7's film) | the outline: Margot Michaud, [PhyloPic](https://www.phylopic.org/images/006de050-910b-4dca-8bcc-9a16f901ac70) (*Bubo blakistoni*); the feathers and face: Enolynn's drawing above | CC0 (public domain), both | filled with the perched owl's own feathers, chest and face (`make-owl.mjs`) |
 | `js/var-mouse.js` | a mouse, from the side (stations 5 and 7) | Gwilz, 2013, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vector_diagram_of_laboratory_mouse_(black_and_white).svg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | its points rounded; coloured as sandy or dark fur. The file keeps this licence |

@@ -222,7 +222,9 @@
     disc: '<g fill="#5FD0BE"><rect x="3" y="6" width="5" height="8"/><rect x="11" y="2" width="5" height="12"/><rect x="19" y="8" width="5" height="6"/></g>',
     sandy: mouseKey('#E0BD8A', '#54391B'),
     darkm: mouseKey('#3F3631', '#CEC0B5'),
-    owl: '<path fill="#C9B79C" d="M8 13c0-6 2.5-10 6-10s6 4 6 10z"/><circle fill="#2B2622" cx="12" cy="7" r="1.4"/><circle fill="#2B2622" cx="16" cy="7" r="1.4"/>',
+    /* the owl of the natural selection film: its own face (assets/art, from Enolynn's CC0 drawing); a ring: a mouse it sees */
+    owl: '<image href="assets/art/owl-key.webp" x="6" y="-.2" width="16" height="14"/>',
+    seen: '<circle fill="none" stroke="#FFE08A" stroke-width="1.6" cx="14" cy="7" r="5.4"/>',
     seed: '<ellipse fill="#C8A26A" cx="14" cy="7" rx="4" ry="2.6"/>',
     bact: '<circle fill="#9AD87A" cx="11" cy="7" r="4.4"/><circle fill="#9AD87A" cx="18" cy="7" r="4.4"/>',
     res: '<circle fill="#F6C445" cx="11" cy="7" r="4.4"/><circle fill="#F6C445" cx="18" cy="7" r="4.4"/>',

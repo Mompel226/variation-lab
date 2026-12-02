@@ -294,91 +294,245 @@
   }));
 
   /* ==================================================================================== 7. Natural selection, step by step */
-  /* The model (true direction measured by tools): each generation every mouse leaves 3 offspring; owls take a sandy mouse
-     on lava with chance .5 and a dark mouse with chance .15; then the survivors breed. One gene, dark dominant is not
-     modelled: the share of dark fur follows the share of the allele, which is all the syllabus asks. */
-  var NS = [ /* 32 places on the lava for mice, fixed, so a picture is the same every time */ ];
-  (function () { var r = D.rng(11); for (var i = 0; i < 32; i++) NS.push([34 + r() * 310, 44 + r() * 270, r() * TAU, r()]);
-    /* the mice stand apart (1 Dec 2026): the places only, so who is dark and who is caught stay the model's */
-    D.apart(17, 32, 30, 34, 348, 316, 50, 40).forEach(function (p, i) { NS[i][0] = p[0]; NS[i][1] = p[1]; }); })();
+  /* Daniel, 2 Dec 2026: "you don't really see ... a proper eagle, hunting the mice, and then it's very hard to tell that
+     actually that's why either the light ones or the black ones are surviving". The film tells it with counted mice, and
+     the picture, the bar chart and the read-outs give the same numbers:
+       the parents: 10 mice, 2 dark (20 %); each has 2 young with its own fur: 30 mice, 6 dark (20 %);
+       an owl hunts them at night, by sight: on the black lava it sees the sandy mice (a ring), swoops and carries them
+       off, night after night: 12 of the 24 sandy mice, 1 of the 6 dark mice;
+       the 17 survivors (5 dark, 29 %) each have 2 young with their own fur: the next generation, 34 mice, 10 dark (29 %).
+     One gene, and each young mouse has its parent's fur: dominance is not shown (the syllabus does not ask it here).
+     The predator is an owl because owls (the great horned owl among them) hunt rock pocket mice at night, by sight
+     (Hoekstra, Drumm and Nachman 2004; Nachman, Hoekstra and D'Agostino 2003). */
+  var NSW = 400, NSH = 360;                       /* the lava; the bar chart stands to its right */
+  var PERCH = { x: 6, y: 4, h: 128, feet: [54, 96] };   /* the owl's branch, top left: no mouse stands under it */
+  function nsPlaces(seed, n) {
+    return D.apart(seed, n + 14, 30, 40, NSW - 30, 326, 52, 40).filter(function (p) { return !(p[0] < 120 && p[1] < 158); }).slice(0, n);
+  }
+  var NSEL = (function () {
+    var P1 = nsPlaces(17, 30), r = D.rng(5), mice = [], i;
+    for (i = 0; i < 10; i++) mice.push({ x: P1[i][0], y: P1[i][1], dark: i === 3 || i === 7, parent: -1, flip: i % 2, a: (r() - .5) * .4 });
+    for (i = 0; i < 20; i++) {
+      var pa = mice[i >> 1];
+      mice.push({ x: P1[10 + i][0], y: P1[10 + i][1], dark: pa.dark, parent: i >> 1, side: i % 2 ? 1 : -1, flip: (i + 1) % 2, a: (r() - .5) * .4 });
+    }
+    var sandy = [], dark = [];
+    mice.forEach(function (m, k) { (m.dark ? dark : sandy).push(k); });
+    function nearest(list, x, y, not) {
+      var b = -1, d0 = 1e9;
+      list.forEach(function (k) { var d = Math.hypot(mice[k].x - x, mice[k].y - y); if (not.indexOf(k) < 0 && d < d0) { d0 = d; b = k; } });
+      return b;
+    }
+    /* the two catches seen slowly, then ten more sandy mice and one dark one, quickly: 12 of 24 sandy, 1 of 6 dark */
+    /* every mouse the owl catches stands at least 110 px from the bar chart, so its wings stay over the rock */
+    var reach = function (k) { return mice[k].x < NSW - 110; };
+    var A = nearest(sandy, 220, 200, []), B = nearest(sandy, 250, 110, [A]);
+    var rest = sandy.filter(function (k) { return k !== A && k !== B && reach(k); }).map(function (k) { return [r(), k]; })
+      .sort(function (p, q) { return p[0] - q[0]; }).slice(0, 10).map(function (p) { return p[1]; });
+    var darkCaught = dark.filter(function (k) { return mice[k].parent >= 0 && reach(k); })[1];
+    rest.splice(6, 0, darkCaught);
+    var order = [A, B].concat(rest), hunt = [], u = 3.5;
+    hunt.push({ m: A, t0: u, grab: u + 1.25, t1: u + 2.55, from: 'perch', flip: 0 }); u += 2.65;
+    hunt.push({ m: B, t0: u, grab: u + 1.1, t1: u + 2.15, from: 'right', flip: 1 }); u += 2.25;
+    for (i = 2; i < order.length; i++) { hunt.push({ m: order[i], t0: u, grab: u + .42, t1: u + .74, from: i % 2 ? 'right' : 'left', flip: i % 2 }); u += .8; }
+    var caughtAt = {};
+    hunt.forEach(function (h) { caughtAt[h.m] = h.grab; mice[h.m].caught = h; });
+    /* when the owl sees each sandy mouse: in turn, the nearest first; the dark mouse it catches, only as it swoops */
+    var eye = [PERCH.x + D.OWL.perch.eye[0] * PERCH.h / D.OWL.perch.h, PERCH.y + D.OWL.perch.eye[1] * PERCH.h / D.OWL.perch.h];
+    sandy.slice().sort(function (p, q) { return Math.hypot(mice[p].x - eye[0], mice[p].y - eye[1]) - Math.hypot(mice[q].x - eye[0], mice[q].y - eye[1]); })
+      .forEach(function (k, n) { mice[k].seen = .7 + 2.5 * n / (sandy.length - 1); });
+    mice[darkCaught].seen = mice[darkCaught].caught.t0 - .3;
+    var surv = mice.map(function (m, k) { return k; }).filter(function (k) { return !mice[k].caught; });
+    /* the survivors' young, 2 each with the parent's fur, then each to a place of the next generation (the nearest free) */
+    var P2 = nsPlaces(29, surv.length * 2), free = P2.map(function () { return true; }), young = [];
+    surv.forEach(function (k, n) {
+      [-1, 1].forEach(function (sd) {
+        var m = mice[k], x0 = m.x + sd * 13, y0 = m.y + 14, b = -1, d0 = 1e9;
+        P2.forEach(function (p, j) { var d = Math.hypot(p[0] - x0, p[1] - y0); if (free[j] && d < d0) { d0 = d; b = j; } });
+        free[b] = false;
+        young.push({ x0: x0, y0: y0, x: P2[b][0], y: P2[b][1], dark: m.dark, flip: sd > 0 ? 0 : 1, a: (r() - .5) * .4 });
+      });
+    });
+    /* a name's line runs straight up (or down) to its mouse: the mouse it names has no other mouse above (below) it */
+    function clear(list, pts, up) {
+      var best = list[0], bd = 1e9;
+      list.forEach(function (k) {
+        var p = pts[k], ok = pts.every(function (q, j) { return j === k || Math.abs(q.x - p.x) > 22 || (up ? q.y > p.y : q.y < p.y); });
+        var d = Math.abs(p.x - NSW / 2); if (ok && d < bd) { bd = d; best = k; }
+      });
+      return best;
+    }
+    var all = mice.map(function (m, k) { return k; }), gen1 = mice.slice(0, 10), survP = surv.map(function (k) { return mice[k]; });
+    var dS = surv.map(function (k, j) { return j; }).filter(function (j) { return survP[j].dark; });
+    return { mice: mice, hunt: hunt, back: [u + .1, u + 1.1], eye: eye, surv: surv, young: young,
+             nS: sandy.length, nD: dark.length,
+             label: { sandy: clear([0, 1, 2, 4, 5, 6, 8, 9], gen1, true), dark: clear([3, 7], gen1, false),
+                      young: clear(all.slice(10).filter(function (k) { return !mice[k].dark; }), mice, true),
+                      darkSafe: surv[clear(dS, survP, false)], parent: surv[clear(dS, survP, true)],
+                      next: clear(young.map(function (y, j) { return j; }), young, true) } };
+  })();
+  /* the step times: the hunt's own length sets the third */
+  var NS3 = 10, NS4 = NS3 + Math.ceil((NSEL.back[1] + .3) * 10) / 10, NS5 = NS4 + 6, NSEND = NS5 + 7;
+  /* a point of a curve from a through c to b */
+  function qb(a, c, b, k) { var j = 1 - k; return [j * j * a[0] + 2 * j * k * c[0] + k * k * b[0], j * j * a[1] + 2 * j * k * c[1] + k * k * b[1]]; }
+  /* where the owl is at the hunt's time u: on its branch (pa, how much of it shows), or flying (al): its talons at
+     (x, y), turned by tilt, facing left with flip, with the mouse it carries. It opens its wings as it leaves the branch,
+     and folds them as it lands on it again */
+  function owlAt(u) {
+    var H = NSEL.hunt, i, h, m, s, x, k, p, q, dir, al;
+    if (u < H[0].t0 || u >= NSEL.back[1]) return { pa: 1, al: 0 };
+    if (u >= NSEL.back[0]) {
+      k = D.ease(seg(u, NSEL.back[0], NSEL.back[1]));
+      p = qb([-140, -90], [10, -30], PERCH.feet, k); q = qb([-140, -90], [10, -30], PERCH.feet, Math.min(1, k + .02));
+      al = 1 - seg(u, NSEL.back[1] - .15, NSEL.back[1]);
+      return { x: p[0], y: p[1], flip: 0, tilt: Math.atan2(q[1] - p[1], q[0] - p[0]) * .3, carry: -1, al: al, pa: 1 - al };
+    }
+    for (i = 0; i < H.length; i++) {
+      h = H[i]; if (u < h.t0 || u > h.t1) continue;
+      m = NSEL.mice[h.m]; dir = h.flip ? -1 : 1;
+      s = h.from === 'perch' ? PERCH.feet : [m.x - dir * 150, -140];
+      x = [m.x + dir * 150, -160];
+      if (u < h.grab) { k = D.ease(seg(u, h.t0, h.grab)); p = qb(s, [(s[0] + m.x) / 2, m.y - 16], [m.x, m.y], k); q = qb(s, [(s[0] + m.x) / 2, m.y - 16], [m.x, m.y], Math.min(1, k + .02)); }
+      else if (u < h.grab + .12) { p = [m.x, m.y]; q = [m.x + dir, m.y]; }
+      else { k = seg(u, h.grab + .12, h.t1); k = k * k; p = qb([m.x, m.y], [m.x + dir * 70, m.y - 20], x, k); q = qb([m.x, m.y], [m.x + dir * 70, m.y - 20], x, Math.min(1, k + .02)); }
+      var ang = Math.atan2(q[1] - p[1], (q[0] - p[0]) * dir);
+      al = i === 0 ? seg(u, h.t0, h.t0 + .15) : 1;
+      return { x: p[0], y: p[1], flip: h.flip, tilt: dir * Math.max(-.5, Math.min(.5, ang * .3)), carry: u >= h.grab ? h.m : -1, al: al, pa: 1 - al };
+    }
+    return { pa: 0, al: 0 };
+  }
   L.add('selectionfilm', Film({
     title: 'Natural selection, step by step',
-    aria: 'Rock pocket mice on black lava rock: most have sandy fur, a few dark. Many offspring are born. Owls catch more of the sandy mice, which they can see on the dark rock. The better adapted dark mice survive and reproduce, so in the next generation a larger share of the mice is dark, as the bar chart shows.',
-    key: [['sandy', 'mouse with sandy fur'], ['darkm', 'mouse with dark fur'], ['owl', 'owl, a predator', [2]], ['seed', 'seeds: food', [2]]],
-    pills: [['d', 'Dark fur:']],
-    M: [0, 5, 10, 16, 21, 27],
+    aria: 'Rock pocket mice on black lava rock at night. There are 10 parents: 8 have sandy fur, 2 have dark fur, which is hard to see on the black rock. Each has 2 young with the same fur: 30 mice, 20 % dark, more than the seeds can feed. An owl on a branch looks at the mice: it sees the sandy mice and marks them, swoops and carries them off, night after night. It catches 12 of the 24 sandy mice but only 1 of the 6 dark mice. The 17 survivors, 29 % dark, each have 2 young with the same fur. In the next generation, 34 mice, 29 % have dark fur, as the bar chart shows.',
+    key: [['sandy', 'mouse with sandy fur'], ['darkm', 'mouse with dark fur'], ['owl', 'owl, a predator', [2]], ['seen', 'a mouse the owl sees', [2]], ['seed', 'seeds: food', [1, 2]]],
+    pills: [['d', 'Dark fur:'], ['c', 'Caught by the owl:']],
+    M: [0, 5, NS3, NS4, NS5, NSEND],
     steps: [
       { t: 0, h: 'Genetic variation', p: [['ig', 'Genetic variation.', 'card']] },
       { t: 5, h: 'Many offspring', p: [['ig', 'Many offspring.', 'card']] },
-      { t: 10, h: 'A struggle for survival', p: [['ig', 'A struggle for survival.', 'card'],
+      { t: NS3, h: 'A struggle for survival', still: NS3 + NSEL.hunt[0].grab + .1, p: [['ig', 'A struggle for survival.', 'card'],
                                                   /* IB D4.1.3: overproduction and competition for resources limit the carrying capacity */
                                                   ['ib', 'IB Biology: food and space limit how many individuals an environment can support, its **carrying capacity**.']] },
-      { t: 16, h: 'Better adapted, more offspring', p: [['ig', 'Better adapted.', 'card'],
+      { t: NS4, h: 'Better adapted, more offspring', p: [['ig', 'Better adapted.', 'card'],
                                                          /* IB D4.1.5: fitness */
                                                          ['ib', 'The survival value and reproductive potential of a genotype is its **fitness**.']] },
-      { t: 21, h: 'Alleles passed on', p: [['ig', 'Alleles passed on.', 'card'],
+      { t: NS5, h: 'Alleles passed on', p: [['ig', 'Alleles passed on.', 'card'],
                                              ['ig', 'Repeated over many generations, most mice on the lava become dark: the population is **adapted** to its environment.']] }
     ],
     make: function () {
-      var W = 620, H = 360, GW = 380;
-      var p0 = .2, p1;
-      /* the next generation's share of dark fur, from the model */
-      (function () { var dS = .5, dD = .15; p1 = p0 * (1 - dD) / (p0 * (1 - dD) + (1 - p0) * (1 - dS)); })();
-      function isDark(q, p) { return q[3] < p; }
+      var W = 620, H = NSH, M = NSEL.mice, Y = NSEL.young, ADULT = 11, BABY = 5.5;
+      D.owlImg('perch'); D.owlImg('fly');
+      var SEEDS = (function () { var rs = D.rng(9), o = []; for (var j = 0; j < 12; j++) o.push([24 + rs() * (NSW - 48), 150 + rs() * 190, rs() * 3]); return o; })();
+      function col(dark) { return dark ? C.darkMouse : C.sandyMouse; }
+      /* where mouse k of the first generation is at time t, and its size: a young one is born beside its parent, then goes
+         to a place of its own */
+      function posOf(k, t) {
+        var m = M[k]; if (m.parent < 0) return { x: m.x, y: m.y, s: ADULT, a: 1 };
+        var u = t - 5; if (u < .3) return null;
+        var pa = M[m.parent], bx = pa.x + m.side * 13, by = pa.y + 14, k2 = D.ease(seg(u, 1.6, 3.8));
+        return { x: lerp(bx, m.x, k2), y: lerp(by, m.y, k2), s: lerp(BABY, ADULT, k2), a: clamp((u - .3) / .8) };
+      }
+      /* how many of each fur are alive, and the bar chart's title */
+      function census(t) {
+        if (t < NS3) { var born = t >= 5.7; return { s: born ? 24 : 8, d: born ? 6 : 2, of: 'the mice', title: 'this generation' }; }
+        if (t < NS4) {
+          var u = t - NS3, cs = 0, cd = 0;
+          NSEL.hunt.forEach(function (h) { if (u >= h.grab) { if (M[h.m].dark) cd++; else cs++; } });
+          return { s: NSEL.nS - cs, d: NSEL.nD - cd, cs: cs, cd: cd, of: 'the mice', title: 'this generation' };
+        }
+        var sd = NSEL.surv.filter(function (k) { return M[k].dark; }).length, ss = NSEL.surv.length - sd;
+        if (t < NS5) return { s: ss, d: sd, cs: NSEL.nS - ss, cd: NSEL.nD - sd, of: 'the survivors', title: 'the survivors' };
+        return { s: 2 * ss, d: 2 * sd, cs: NSEL.nS - ss, cd: NSEL.nD - sd, of: 'the mice', title: 'next generation' };
+      }
+      function ring(c, x, y, a) {
+        c.save(); c.globalAlpha *= a * .9; c.strokeStyle = C.sun; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y + 1, 15.5, 0, TAU); c.stroke(); c.restore();
+      }
       function draw(c, t) {
         D.frame(c, 0, 0, W, H, 16, function () {
-          D.ground(c, 0, 0, GW, H, '#3A332E', '#211C19');
-          /* rough lava texture */
+          D.ground(c, 0, 0, NSW, H, '#3A332E', '#211C19');
           var r = D.rng(2); c.fillStyle = 'rgba(255,255,255,.035)';
-          for (var i = 0; i < 120; i++) { c.beginPath(); c.arc(r() * GW, r() * H, 2 + r() * 6, 0, TAU); c.fill(); }
-          var gen2 = t >= 21, p = gen2 ? p1 : p0;
-          var born = seg(t, 5.5, 8.5), owl = seg(t, 10.5, 15), surv = t >= 16;
-          NS.forEach(function (q, i) {
-            var adult = i < 12, kid = !adult;
-            if (kid && !gen2 && born <= (i - 12) / 20) return;
-            var dark = isDark(q, gen2 ? p1 : p0);
-            /* the owls take more sandy mice: a mouse is gone once the owl has passed it */
-            var eaten = !gen2 && t >= 10 && ((dark ? q[3] * 7 % 1 < .15 : q[3] * 7 % 1 < .55) && owl > q[0] / GW);
-            if (eaten) return;
-            var s = kid && !gen2 ? 8.5 : 12;
-            /* a dark mouse is hard to see on the lava, as an owl finds it: its faint pale outline (D.mouse) lets the reader find it */
-            D.mouse(c, q[0], q[1], s, dark ? C.darkMouse : C.sandyMouse, { a: (q[2] - Math.PI) * .07, flip: i % 2 });
-            /* step 4: the survivors reproduce: two young beside each survivor */
-            if (!gen2 && t >= 16 && adult) {
-              var y2 = seg(t, 16.5, 19);
-              if (y2 > 0) for (var b = 0; b < 2; b++) D.mouse(c, q[0] + (b ? 16 : -14), q[1] + 16, 6, dark ? C.darkMouse : C.sandyMouse, { alpha: y2, flip: b });
-            }
-          });
-          /* the owl sweeps over the rock in step 3 */
-          if (owl > 0 && owl < 1) {
-            var ox = owl * (GW + 80) - 40, oy = 60 + Math.sin(owl * 6) * 20;
-            c.fillStyle = C.owl; c.beginPath(); c.ellipse(ox, oy, 26, 14, 0, 0, TAU); c.fill();
-            c.beginPath(); c.moveTo(ox - 26, oy); c.quadraticCurveTo(ox - 60, oy - 26, ox - 80, oy - 4); c.quadraticCurveTo(ox - 50, oy + 4, ox - 26, oy); c.fill();
-            c.beginPath(); c.moveTo(ox + 26, oy); c.quadraticCurveTo(ox + 60, oy - 26, ox + 80, oy - 4); c.quadraticCurveTo(ox + 50, oy + 4, ox + 26, oy); c.fill();
+          for (var i = 0; i < 120; i++) { c.beginPath(); c.arc(r() * NSW, r() * H, 2 + r() * 6, 0, TAU); c.fill(); }
+          /* the seeds, the food the mice compete for (steps 2 and 3) */
+          var sa = t < NS4 ? seg(t, 5.4, 6.2) : 0;
+          if (sa > 0) { c.save(); c.globalAlpha *= sa; c.fillStyle = '#C8A26A'; SEEDS.forEach(function (q) { c.beginPath(); c.ellipse(q[0], q[1], 3.5, 2.2, q[2], 0, TAU); c.fill(); }); c.restore(); }
+          var u = t - NS3, owl = t >= NS3 && t < NS4 + .5 ? owlAt(Math.min(u, NSEL.back[1] + 5)) : null;
+          if (t < NS4) {
+            /* the first generation, and the hunt */
+            var ringA = 1 - seg(u, NSEL.back[0], NSEL.back[1]);
+            M.forEach(function (m, k) {
+              if (m.caught && t >= NS3 && u >= m.caught.grab) return;
+              var p = posOf(k, t); if (!p) return;
+              D.mouse(c, p.x, p.y, p.s, col(m.dark), { a: m.a, flip: m.flip, hide: m.dark, alpha: p.a });
+              if (t >= NS3 && m.seen != null && u >= m.seen) {
+                /* the owl's look reaches the mouse, then the ring stays */
+                if (u < m.seen + .45 && u < NSEL.hunt[0].t0) {
+                  var g = 1 - Math.abs(u - m.seen - .1) / .35;
+                  if (g > 0) { c.save(); c.globalAlpha *= g * .7; c.strokeStyle = C.sun; c.lineWidth = 1.4; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(NSEL.eye[0], NSEL.eye[1]); c.lineTo(p.x, p.y); c.stroke(); c.restore(); }
+                }
+                ring(c, p.x, p.y, Math.min(1, (u - m.seen) / .2) * ringA);
+              }
+            });
+          } else {
+            /* the survivors and their young; then the young are the next generation */
+            var u4 = t - NS4, u5 = t - NS5, pa = t < NS5 ? 1 : 1 - seg(u5, 0, 1.2);
+            if (pa > 0) NSEL.surv.forEach(function (k) { var m = M[k]; D.mouse(c, m.x, m.y, ADULT, col(m.dark), { a: m.a, flip: m.flip, hide: m.dark, alpha: pa }); });
+            Y.forEach(function (y) {
+              var born = seg(u4, .5, 1.6), k2 = t < NS5 ? 0 : D.ease(seg(u5, .6, 3.6));
+              if (born <= 0) return;
+              D.mouse(c, lerp(y.x0, y.x, k2), lerp(y.y0, y.y, k2), lerp(BABY * born, ADULT, k2), col(y.dark), { a: y.a, flip: y.flip, hide: y.dark, alpha: born });
+            });
           }
-          /* seeds, the food mice compete for, in step 3 */
-          if (t >= 10 && t < 16) { var rs = D.rng(9); c.fillStyle = '#C8A26A'; for (var j = 0; j < 10; j++) { c.beginPath(); c.ellipse(20 + rs() * 340, 30 + rs() * 300, 3.5, 2.2, rs() * 3, 0, TAU); c.fill(); } }
-          /* the bar chart: the share of dark and sandy fur in the population */
-          var bx = GW + 46, by = 70, bh = 210, bw = 54;
+          /* the owl: on its branch, or flying with its talons forward; a mouse it has caught hangs from its talons */
+          if (owl) {
+            var gone = t >= NS4 ? 1 - seg(t, NS4, NS4 + .5) : 1;
+            if (owl.pa > 0) D.owlPerched(c, PERCH.x, PERCH.y, PERCH.h, { alpha: owl.pa * gone });
+            if (owl.al > 0) {
+              c.save();
+              if (owl.carry >= 0) D.mouse(c, owl.x - (owl.flip ? -4 : 4), owl.y + 8, ADULT, col(M[owl.carry].dark), { a: (owl.flip ? .5 : -.5) + owl.tilt, flip: owl.flip ? 0 : 1, hide: M[owl.carry].dark });
+              D.owlFlying(c, owl.x, owl.y, 218, { a: owl.tilt, flip: owl.flip, alpha: owl.al });
+              c.restore();
+            }
+          }
+          /* the bar chart: the share of sandy and dark fur, with the numbers of mice */
+          var n = census(t), tot = n.s + n.d, bx = NSW + 44, by = 76, bh = 196, bw = 52;
           c.strokeStyle = C.dim; c.lineWidth = 1.4; c.beginPath(); c.moveTo(bx - 12, by); c.lineTo(bx - 12, by + bh); c.lineTo(W - 18, by + bh); c.stroke();
-          var pShow = gen2 ? lerp(p0, p1, ease(seg(t, 21.5, 24))) : p0;
-          [['sandy', 1 - pShow, C.sandyMouse], ['dark', pShow, '#8C7F76']].forEach(function (b, i) {
-            var hh = bh * b[1], x = bx + i * (bw + 30);
+          [['sandy fur', n.s, C.sandyMouse], ['dark fur', n.d, '#8C7F76']].forEach(function (b, i) {
+            var hh = bh * b[1] / tot, x = bx + i * (bw + 36);
             c.fillStyle = b[2]; c.fillRect(x, by + bh - hh, bw, hh);
-            D.text(c, Math.round(b[1] * 100) + ' %', x + bw / 2, by + bh - hh - 12, { size: 13 });
-            D.text(c, b[0] + ' fur', x + bw / 2, by + bh + 16, { size: 12.5, weight: 500 });
+            D.text(c, Math.round(100 * b[1] / tot) + ' %', x + bw / 2, by + bh - hh - 12, { size: 13 });
+            D.text(c, b[0], x + bw / 2, by + bh + 16, { size: 12.5, weight: 500 });
+            D.text(c, b[1] + ' mice', x + bw / 2, by + bh + 34, { size: 12, weight: 500, color: C.dim });
           });
-          D.text(c, gen2 ? 'next generation' : 'this generation', bx + 72, 40, { size: 13.5, color: C.net });
+          D.text(c, n.title, bx + 70, 40, { size: 13.5, color: C.net });
         });
       }
       function labels(t) {
-        var it = [{ id: 'l', text: 'black lava rock', x: 300, y: 340, side: 'B' }];
-        if (t >= 5 && t < 10) it.push({ id: 'o', text: 'offspring: more than the food can support', x: 190, y: 30, side: 'T' });
-        if (t >= 10 && t < 16) it.push({ id: 'w', text: 'an owl sees the sandy mice', x: 120, y: 30, side: 'T' });
-        if (t >= 16 && t < 21) it.push({ id: 'y', text: 'survivors reproduce', x: 190, y: 30, side: 'T' });
+        var it = [], u = t - NS3, lb = NSEL.label, m;
+        it.push({ id: 'l', text: 'black lava rock', x: NSW - 40, y: 346, side: 'B' });
+        if (t < 5) {
+          m = M[lb.sandy]; it.push({ id: 's1', text: 'sandy fur: easy to see on the rock', x: m.x, y: m.y, side: 'T' });
+          m = M[lb.dark]; it.push({ id: 'd1', text: 'dark fur: hard to see on the rock', x: m.x, y: m.y, side: 'B' });
+        } else if (t < NS3) {
+          /* once the young stand in their own places */
+          var p = posOf(lb.young, t); if (p && t >= 8.8) it.push({ id: 'o', text: 'offspring: more than the food can support', x: p.x, y: p.y, side: 'T' });
+        } else if (t < NS4) {
+          var H0 = NSEL.hunt;
+          if (u < H0[0].t0 || u >= NSEL.back[1]) it.push({ id: 'w', text: 'the owl sees the sandy mice', x: NSEL.eye[0], y: NSEL.eye[1], side: 'T' });
+          for (var i = 0; i < 2; i++) if (u >= H0[i].t0 && u < H0[i].grab + .3) { m = M[H0[i].m]; it.push({ id: 'c', text: 'the owl catches a sandy mouse', x: m.x, y: m.y, side: 'T' }); }
+          m = M[lb.darkSafe];
+          it.push(u < NSEL.back[0] ? { id: 'd3', text: 'a dark mouse: hard to see', x: m.x, y: m.y, side: 'B' } : { id: 'sv', text: 'most dark mice survive', x: m.x, y: m.y, side: 'B' });
+        } else if (t < NS5) {
+          m = M[lb.parent]; if (t >= NS4 + .8) it.push({ id: 'y', text: 'survivors reproduce', x: m.x, y: m.y, side: 'T' });
+        } else if (t >= NS5 + 3.6) {
+          var yg = Y[lb.next]; it.push({ id: 'g', text: 'the next generation', x: yg.x, y: yg.y, side: 'T' });
+        }
         return it;
       }
-      function read(t, pill) { var gen2 = t >= 21, p = gen2 ? lerp(p0, p1, ease(seg(t, 21.5, 24))) : p0; pill('d', Math.round(p * 100) + ' % of the mice', 'ok'); }
+      function read(t, pill) {
+        var n = census(t), tot = n.s + n.d;
+        pill('d', Math.round(100 * n.d / tot) + ' % of ' + n.of + ' (' + n.d + ' of ' + tot + ')', 'ok');
+        pill('c', t < NS3 || (n.cs + n.cd) === 0 ? 'none yet' : n.cs + ' of ' + NSEL.nS + ' sandy mice, ' + n.cd + ' of ' + NSEL.nD + ' dark mice', 'warn');
+      }
       return scene(W, H, draw, labels, read);
     }
   }));

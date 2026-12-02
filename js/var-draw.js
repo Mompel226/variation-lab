@@ -47,7 +47,7 @@
     A: '#6FA8EC', T: '#F06A5E', G: '#6EDB9A', Cb: '#FDE047', newBase: '#FFFFFF',
     mum: '#FB923C', dad: '#38BDF8',
     girl: '#F4A9C4', boy: '#8FC2F0', skin: '#E7C39F',
-    sand: ['#D9B98A', '#C49A64'], lava: ['#2B2622', '#171412'], sandyMouse: '#E2C08E', darkMouse: '#3A3430', owl: '#C9B79C',
+    sand: ['#D9B98A', '#C49A64'], lava: ['#2B2622', '#171412'], sandyMouse: '#E2C08E', darkMouse: '#3A3430',
     bact: '#9AD87A', bactRes: '#F6C445', dead: 'rgba(160,170,180,.45)', drug: 'rgba(235,240,245,.2)' /* the antibiotic: a pale grey haze (over the red tissue a blue one read mauve), never violet (violet = extension, tools/one-violet.mjs) */, tissue: ['#5A2430', '#3A1820'],
     leaf: '#4FA55A', leafHi: '#7CCB7F', stem: '#3B7F45', soil: ['#5B4330', '#3E2D20'], sun: '#FFE08A', shade: 'rgba(20,30,45,.55)',
     net: '#FFF3C4', white: '#FFFFFF'
@@ -142,17 +142,49 @@
     o = o || {};
     if (!(s > .5)) return;
     var P = mousePaths(), k = s / 200, dk = col === C.darkMouse, lw = Math.max(3, .85 / k);
+    /* o.hide: the mouse is on a ground of its own colour (dark on black lava, sandy on sandy rock), so its outline is faint,
+       as a predator sees it (Daniel, 2 Dec 2026: a bright outline made the dark mice easier to see than the sandy ones) */
+    var line = dk ? (o.hide ? 'rgba(206,192,181,.3)' : 'rgba(206,192,181,.9)') : (o.hide ? 'rgba(84,57,27,.35)' : '#54391B');
     c.save(); c.translate(x, y); c.rotate(o.a || 0); if (!o.flip) c.scale(-1, 1); c.globalAlpha *= o.alpha == null ? 1 : o.alpha;
     c.scale(k, k * (1 + .014 * (o.breath || 0))); c.translate(-455, -300);
     var g = c.createLinearGradient(0, 150, 0, 440);
     (dk ? [[0, '#2B2522'], [.55, '#473D37'], [1, '#75685F']] : [[0, '#BE9159'], [.5, '#E0BD8A'], [1, '#F8EBD3']]).forEach(function (q) { g.addColorStop(q[0], q[1]); });
     c.fillStyle = g; c.fill(P.fill);
-    c.strokeStyle = dk ? 'rgba(206,192,181,.9)' : '#54391B'; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = line; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
     P.outline.forEach(function (q) { c.stroke(q); });
-    c.fillStyle = dk ? '#050505' : '#1A110A'; c.fill(P.eye); if (dk) { c.lineWidth = lw * .6; c.stroke(P.eye); }
+    c.fillStyle = dk ? '#050505' : '#1A110A'; c.fill(P.eye); if (dk && !o.hide) { c.lineWidth = lw * .6; c.stroke(P.eye); }
     if (s >= 12) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(277, 294, 4.4, 0, TAU); c.fill(); }
     if (s >= 15) { c.lineWidth = Math.max(1.4, .5 / k); P.ear.forEach(function (q) { c.stroke(q); }); c.globalAlpha *= .6; P.whiskers.forEach(function (q) { c.stroke(q); }); }
     c.restore();
+  }
+
+  /* ---------- an owl that hunts the mice: two pictures made from CC0 drawings (variation-lab-source/owl/make-owl.mjs):
+     perched, the great horned owl drawn by Enolynn (openclipart); flying, the outline of an owl swooping, its talons
+     forward, by Margot Michaud (PhyloPic), given the perched owl's own feathers and face. A picture is drawn once it has
+     loaded; the film asks for both when the lab opens ---------- */
+  var OWL = {
+    perch: { src: 'assets/art/owl-perched.webp', w: 289, h: 420, eye: [167, 60] },
+    fly: { src: 'assets/art/owl-flight.webp', w: 640, h: 431, grip: [464, 412], eye: [370, 179] }
+  };
+  function owlImg(k) {
+    var o = OWL[k];
+    if (!o.img && global.Image) { o.img = new global.Image(); o.img.decoding = 'async'; o.img.src = o.src; }
+    return o.img && o.img.complete && o.img.naturalWidth ? o.img : null;
+  }
+  /* perched: its top left at (x, y), h tall; returns the point between its eyes */
+  function owlPerched(c, x, y, h, o) {
+    o = o || {};
+    var P = OWL.perch, k = h / P.h, im = owlImg('perch');
+    if (im) { c.save(); c.globalAlpha *= o.alpha == null ? 1 : o.alpha; c.drawImage(im, x, y, P.w * k, h); c.restore(); }
+    return [x + P.eye[0] * k, y + P.eye[1] * k];
+  }
+  /* flying: its talons at (x, y), w wide (wing tip to wing tip), turned by a, facing left with flip */
+  function owlFlying(c, x, y, w, o) {
+    o = o || {};
+    var P = OWL.fly, k = w / P.w, im = owlImg('fly');
+    if (!im) return;
+    c.save(); c.globalAlpha *= o.alpha == null ? 1 : o.alpha; c.translate(x, y); c.rotate(o.a || 0); c.scale(o.flip ? -k : k, k);
+    c.drawImage(im, -P.grip[0], -P.grip[1]); c.restore();
   }
 
   /* ---------- a bacterium of Staphylococcus aureus: a sphere about 1 µm across, in grape-like clusters ---------- */
@@ -239,7 +271,7 @@
   global.VarDraw = {
     TAU: TAU, lerp: lerp, clamp: clamp, ease: ease, seg: seg, mixHex: mixHex, rng: rng, apart: apart, C: C, BASE: BASE, PAIR: PAIR,
     rr: rr, ground: ground, frame: frame, arrow: arrow, text: text, person: person, baseTiles: baseTiles, rod: rod,
-    mouse: mouse, coccus: coccus, plant: plant, pot: pot, sperm: sperm,
+    mouse: mouse, owlImg: owlImg, owlPerched: owlPerched, owlFlying: owlFlying, OWL: OWL, coccus: coccus, plant: plant, pot: pot, sperm: sperm,
     CLASS: CLASS, CLASSES: CLASSES, GROUPS: GROUPS, binOf: binOf, MEAN: MEAN, ORDER: ORDER
   };
 })(window);

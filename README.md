@@ -32,7 +32,7 @@ or wrong, never the answer.
 | 🧍 **One class of students** | the heights of 15 girls and 14 boys, drawn to scale: the same class makes the histogram, the mean and the range |
 | 🧮 **Calculations** | the mean, the range and a percentage, from the class's own numbers |
 | 🦊 **Real photographs** | an Arctic fox and a fennec fox, each adaptive feature named on the photograph |
-| 🎬 **Step by step** | a histogram built bar by bar; cuttings of one plant in sun and shade; a gene mutation; the four sources of genetic variation (the DNA copied wrongly, the pairs of chromosomes separating, mates found by chance, one sperm cell of many); natural selection in rock pocket mice; a resistant strain of bacteria; breeding wild cabbage |
+| 🎬 **Step by step** | a histogram built bar by bar; cuttings of one plant in sun and shade; a gene mutation; the four sources of genetic variation (the DNA copied wrongly, the pairs of chromosomes separating, mates found by chance, one sperm cell of many); natural selection in rock pocket mice (an owl hunts them on black lava: it sees and catches the sandy mice, and the counts change generation by generation); a resistant strain of bacteria; breeding wild cabbage |
 | 🌱 **Be the breeder** | choose the parents generation after generation and watch the whole range of leaf widths move |
 | 💻 **Real R** | station 10 runs real R in the page, in seven steps: students type each change in the code and run it (colour, axis names, number of bars; for IB a box plot and two groups compared) |
 | 🟣 **IB and beyond** | a switch at the top of each station hides the IB and beyond-the-syllabus lines; the lab remembers the choice |
@@ -59,7 +59,8 @@ taught step by step in [Learn R](https://nlcsbiology.com/learn-r/).
 
 **Real pictures.** The fox photographs are real and credited under each one; the list is in
 [`assets/photos/CREDITS.md`](assets/photos/CREDITS.md). The class, the plants and the bacteria are drawn for this lab; the mouse
-is [Gwilz's drawing](assets/photos/CREDITS.md) (CC BY-SA 4.0), coloured as sandy or dark fur. The class is invented: no real student's data is used anywhere.
+is [Gwilz's drawing](assets/photos/CREDITS.md) (CC BY-SA 4.0), coloured as sandy or dark fur; the owl that hunts the mice in station 7 is made from two
+CC0 drawings, Enolynn's great horned owl and Margot Michaud's owl swooping ([credits](assets/photos/CREDITS.md)). The class is invented: no real student's data is used anywhere.
 
 **True at every frame.** The mutation for resistance is random: the resistant bacterium was there before the course
 began, and the antibiotic selects it. Natural selection is shown over generations, and the outcome follows the environment the student chooses.

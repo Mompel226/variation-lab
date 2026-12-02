@@ -271,7 +271,8 @@
           var gw = 380;
           D.ground(c, 0, 0, gw, H, (ground === 'lava' ? C.lava : C.sand)[0], (ground === 'lava' ? C.lava : C.sand)[1]);
           var p = P[ground][gen];
-          SPOT.forEach(function (q, j) { var dark = q[3] < p; D.mouse(c, q[0], q[1], 9, dark ? C.darkMouse : C.sandyMouse, { a: (q[2] - Math.PI) * .07, flip: j % 2 }); });
+          /* a mouse on a ground of its own colour is drawn as a predator sees it: its outline faint (var-draw.js mouse) */
+          SPOT.forEach(function (q, j) { var dark = q[3] < p; D.mouse(c, q[0], q[1], 9, dark ? C.darkMouse : C.sandyMouse, { a: (q[2] - Math.PI) * .07, flip: j % 2, hide: dark === (ground === 'lava') }); });
           /* the bar chart: sandy and dark, as a share of the population */
           var bx = gw + 40, bw = 64, by = 50, bh = 220;
           c.strokeStyle = C.dim; c.lineWidth = 1.4; c.beginPath(); c.moveTo(bx - 10, by); c.lineTo(bx - 10, by + bh); c.lineTo(W - 16, by + bh); c.stroke();
