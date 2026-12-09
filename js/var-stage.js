@@ -22,8 +22,13 @@
   /* The picture takes the whole width of its column, and its names stand in a band above it and a band below it, each
      joined to its part by one upright line that ends ON the part (Daniel, 5 Nov 2026: "put it at the top if you need it").
      Upright lines at different places cannot cross. On a phone each name is a numbered pin, with the words in a key. */
+  /* EDGE: how far every name stands inside its picture's edge, as a share of the names' font (10 px at 14 px). The names of a
+     band had stood 3 px from the picture's top edge and 6 px from its foot, and a third line ran past it, cut (Daniel, 9 Dec 2026,
+     of the Excretion Lab: "make sure that no labels are close to the edges ... in many, many diagrams"; tools/edge-names.mjs). A band
+     holds its lines of names: from where their lines end to the top of their words, .38 fonts and 1.18 a line; a phone's pin, 1.44 */
+  var EDGE = 10 / 14;
   function frame(svg, bg, W, H, D, narrow, px, aspect, lines, heads) {
-    var f = px * (W + 4) / D, band = narrow ? f * 1.7 : f * (.59 + 1.18 * (lines || 2)) + 3, hd = heads && !narrow ? f * 1.3 : 0;
+    var f = px * (W + 4) / D, band = narrow ? f * (1.44 + EDGE) + 3 : f * (.38 + 1.18 * (lines || 2) + EDGE) + 3, hd = heads && !narrow ? f * (1.3 + EDGE) : 0;
     var vb = { x: -2, y: -band - hd, w: W + 4, h: H + 2 * band + hd, bw: W, bh: H, ex: 0, hd: hd };
     /* aspect: the figure's shape (width over height). A picture made smaller by the height of its column stands in the
        middle of the figure, and the width beside it is its names' (25 Nov 2026: at 1101 to 1366 px in a short window the
@@ -84,14 +89,17 @@
     var vb = lay.vb, f = lay.f, lo = vb.x + 4, hi = vb.x + vb.w - 4;
     return heads.map(function (q) {
       var w = measure(q.text, f, 'head') * 1.06, x = Math.max(lo + w / 2, Math.min(hi - w / 2, q.x));
-      return '<text class="cellv__head" x="' + K.n1(x) + '" y="' + K.n1(vb.y + f * 1.02) + '" text-anchor="middle" style="font-size:' + K.n1(f) + 'px">' + L.esc(q.text) + '</text>';
+      return '<text class="cellv__head" x="' + K.n1(x) + '" y="' + K.n1(vb.y + f * (1.02 + EDGE)) + '" text-anchor="middle" style="font-size:' + K.n1(f) + 'px">' + L.esc(q.text) + '</text>';
     }).join('');
   }
   function putNames(lay, items, narrow, key, lines) {
     var heads = narrow || !lay.vb.hd ? [] : items.filter(function (q) { return q.head; });
     if (heads.length) items = items.filter(function (q) { return !q.head; });
-    var vb = lay.vb, ex = vb.ex || 0, o = { items: items, left: -2, right: vb.bw + 2, font: lay.f, top: vb.y + 4, bottom: vb.y + vb.h - 4, bandT: -3, bandB: vb.bh + 3, bandL: 2 - ex, bandR: vb.bw - 2 + ex };
+    /* every name at least E inside the picture: a side name's words reach .13 of a font above its row and to its row's foot */
+    var vb = lay.vb, ex = vb.ex || 0, E = lay.f * EDGE, o = { items: items, left: -2, right: vb.bw + 2, font: lay.f, top: vb.y + vb.hd + E + lay.f * .13, bottom: vb.y + vb.h - E, bandT: -3, bandB: vb.bh + 3, bandL: vb.x + E, bandR: vb.x + vb.w - E };
     if (narrow) {
+      /* on a phone a side name is a numbered pin inside the picture's edge, E from it (a pin stands 1.44 fonts and 8 units out from its margin) */
+      var pr = lay.f * .72; o.left = Math.max(o.left, 2 * pr + 10 + E); o.right = Math.min(o.right, vb.bw - 2 * pr - 10 - E);
       var P = L.pinLabels(Object.assign({}, o, { gap: 4 }));
       if (key) { key.hidden = !P.order.length; key.innerHTML = P.order.map(function (q) { return '<li><b>' + q.n + '</b> ' + L.esc(q.text) + '</li>'; }).join(''); }
       return P.svg;
